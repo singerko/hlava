@@ -1,10 +1,6 @@
 # Animatronická hlava s AI
 
 <p align="center">
-  <img src="dokumentacia/hlava_iso_predok.png" alt="Animatronická hlava – pohľad 3/4 spredu" width="480">
-</p>
-
-<p align="center">
   <a href="https://youtu.be/IWueo5GqL9w">
     <img src="dokumentacia/video_nahlad.png" alt="Video – animatronická hlava v akcii" width="480">
   </a>
