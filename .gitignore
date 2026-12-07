@@ -1,0 +1,10 @@
+# Rozpracovane STL pre otacanie hlavy - zatial neverejnit
+stl_otacanie_hlavy/
+
+# Bezne smeti
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+__pycache__/
+*.pyc
