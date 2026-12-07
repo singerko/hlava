@@ -5,7 +5,11 @@
 </p>
 
 <p align="center">
-  🎥 <a href="https://youtu.be/IWueo5GqL9w"><b>Video – aktuálna verzia</b></a>
+  <a href="https://youtu.be/IWueo5GqL9w">
+    <img src="dokumentacia/video_nahlad.png" alt="Video – animatronická hlava v akcii" width="480">
+  </a>
+  <br>
+  🎥 <a href="https://youtu.be/IWueo5GqL9w"><b>Pozri video – aktuálna verzia</b></a>
 </p>
 
 Animatronická hlava, ktorá sa pohybuje, pozerá sa kamerou a je pripravená na
