@@ -4,6 +4,10 @@
   <img src="dokumentacia/hlava_iso_predok.png" alt="Animatronická hlava – pohľad 3/4 spredu" width="480">
 </p>
 
+<p align="center">
+  🎥 <a href="https://youtu.be/IWueo5GqL9w"><b>Video – aktuálna verzia</b></a>
+</p>
+
 Animatronická hlava, ktorá sa pohybuje, pozerá sa kamerou a je pripravená na
 rozpoznávanie objektov a určenie smeru zvuku. Vychádza z projektu
 [**ServoSmoothing** od Jamesa Brutona (XRobots)](https://github.com/XRobots/ServoSmoothing)
