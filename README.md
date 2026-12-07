@@ -77,6 +77,8 @@ príkazy po sériovej linke (osi `Y`/`N`/`T`/`E`/`L`, príkazy `P`, `B`, `C`, `S
 ## Pôvod a licencia
 
 Projekt stavia na [XRobots/ServoSmoothing](https://github.com/XRobots/ServoSmoothing)
-od Jamesa Brutona. Pôvodné CAD diely a firmvér patria jemu; rešpektuj jeho
-licenciu. Moje úpravy a doplnky (otáčanie ozubenými kolesami, oko s kamerou,
-podstavec, riadenie po sériovej linke, AI) sú v tomto repozitári.
+od Jamesa Brutona, ktorý ho aktuálne šíri pod licenciou
+[**MIT**](https://github.com/XRobots/ServoSmoothing/blob/main/LICENSE). Pôvodné
+CAD diely a firmvér patria jemu. Moje úpravy a doplnky (otáčanie ozubenými
+kolesami, oko s kamerou, podstavec, riadenie po sériovej linke, AI) sú v tomto
+repozitári a šírim ich **tiež pod licenciou [MIT](LICENSE)**.
