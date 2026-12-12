@@ -1,0 +1,20 @@
+[Unit]
+Description=Hlava – webové rozhranie (FastAPI za Caddy HTTPS proxy)
+After=network-online.target hlava-senses.service
+Wants=network-online.target hlava-senses.service
+
+[Service]
+Type=simple
+User=singerko
+Group=singerko
+WorkingDirectory=/home/singerko/projekt/hlava_admin
+Environment=HLAVA_DATA=/home/singerko/projekt/hlava_admin_data
+Environment=HLAVA_SENSES_SOCK=/run/hlava/senses.sock
+Environment=PYTHONUNBUFFERED=1
+Environment=HLAVA_HTTPS=1
+ExecStart=/home/singerko/projekt/hlava_admin/.venv/bin/uvicorn hlava_admin.web.main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

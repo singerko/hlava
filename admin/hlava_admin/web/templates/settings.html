@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Nastavenia{% endblock %}
+{% block content %}
+<div class="settings">
+  <p class="muted">Každá zmena sa uloží hneď a prežije reštart Raspberry Pi.</p>
+
+  <section class="card">
+    <h2>Osobnosť hlavy</h2>
+    <label class="inline">Meno hlavy
+      <input type="text" maxlength="40" data-setting="head_name" value="{{ settings.head_name }}" placeholder="napr. Hlava">
+    </label>
+    <label class="inline">Moje meno (v chate)
+      <input type="text" maxlength="40" data-setting="user_name" value="{{ settings.user_name }}" placeholder="napr. Martin">
+    </label>
+    <p class="muted small">Hlava svoje meno pozná (je v zadaní pre model) a v chate sa zobrazí pri jej odpovediach;
+      tvoje meno sa zobrazí pri tvojich správach a hlava vie, s kým sa rozpráva.</p>
+    <label class="block">Systémový prompt
+      <textarea data-setting="system_prompt" rows="5">{{ settings.system_prompt }}</textarea>
+    </label>
+    <label class="inline">Počet výmen v kontexte
+      <input type="number" min="1" max="50" data-setting="context_turns" value="{{ settings.context_turns }}">
+    </label>
+  </section>
+
+  <section class="card">
+    <h2>Zvuk a reč</h2>
+    <label class="inline">Výstup hlasu
+      <select data-setting="voice_output">
+        <option value="browser" {{ 'selected' if settings.voice_output == 'browser' }}>reproduktor počítača (prehliadač)</option>
+        <option value="pi" {{ 'selected' if settings.voice_output == 'pi' }}>reproduktor Raspberry Pi (zosilňovač)</option>
+      </select>
+    </label>
+    <label class="inline">Hlas
+      <select data-setting="tts_voice" id="tts-voice">
+        <option value="{{ settings.tts_voice }}" selected>{{ settings.tts_voice }}</option>
+      </select>
+    </label>
+    <div class="inline">
+      <input type="text" id="tts-text" value="Ahoj, volám sa {{ settings.head_name }}. Rada ťa vidím." maxlength="300" style="flex:1">
+      <button class="mini" id="tts-test" type="button">▶ Otestovať hlas</button>
+      <span class="muted small" id="tts-info"></span>
+    </div>
+    <label class="inline">Hlasitosť (%)
+      <input type="range" min="0" max="100" data-setting="volume" value="{{ settings.volume }}">
+      <output>{{ settings.volume }}</output>
+    </label>
+    <label class="inline">Rýchlosť reči
+      <input type="range" min="0.5" max="2" step="0.05" data-setting="speech_rate" value="{{ settings.speech_rate }}">
+      <output>{{ settings.speech_rate }}</output>
+    </label>
+    <label class="inline">Výška hlasu
+      <input type="range" min="0.6" max="1.4" step="0.02" data-setting="voice_pitch" value="{{ settings.voice_pitch }}">
+      <output>{{ settings.voice_pitch }}</output>
+      <span class="muted small">menej = hlbší, dospelejší hlas</span>
+    </label>
+    <label class="inline">Okno oscilogramu (s)
+      <input type="number" min="1" max="30" data-setting="osc_window_s" value="{{ settings.osc_window_s }}">
+    </label>
+  </section>
+
+  <section class="card">
+    <h2>Kamera</h2>
+    <label class="inline">Otočenie obrazu
+      <select data-setting="camera_rotation" data-type="int">
+        <option value="180" {{ 'selected' if settings.camera_rotation == 180 }}>180° (kamera v oku)</option>
+        <option value="0" {{ 'selected' if settings.camera_rotation == 0 }}>0° (kamera nenamontovaná)</option>
+      </select>
+    </label>
+  </section>
+
+  <section class="card">
+    <h2>Prahy upozornení</h2>
+    <div class="th-grid">
+      {% set t = settings.thresholds %}
+      {% for key, label, step in [
+          ("cpu_temp_warn", "CPU teplota – oranžová (°C)", 1), ("cpu_temp_crit", "CPU teplota – červená (°C)", 1),
+          ("hailo_temp_warn", "Hailo teplota – oranžová (°C)", 1), ("hailo_temp_crit", "Hailo teplota – červená (°C)", 1),
+          ("load_warn", "Load – oranžová", 0.1), ("ext5v_warn", "Napätie 5 V – varovanie pod (V)", 0.01)] %}
+      <label class="inline">{{ label }}
+        <input type="number" step="{{ step }}" data-threshold="{{ key }}" value="{{ t[key] }}">
+      </label>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Jazykový model (slovenčina, chat)</h2>
+    <p class="muted small">Server s API kompatibilným s OpenAI (llama.cpp, Ollama, vLLM, LM Studio). Zdroj sa dá prepnúť aj na Prehľade
+      v boxe „Čo kamera vidí“. Prázdna adresa = zdroj nie je nastavený.</p>
+    <div class="llm-sources">
+    {% for sid, src in settings.llm_sources.items() %}
+      <div class="llm-src{{ ' active' if settings.llm_source == sid }}" data-src="{{ sid }}">
+        <label class="llm-src-head"><input type="radio" name="llm_source" value="{{ sid }}" {{ 'checked' if settings.llm_source == sid }}>
+          <input type="text" data-field="name" value="{{ src.name }}" maxlength="60" class="llm-name"></label>
+        <label class="block">Adresa API
+          <input type="url" data-field="url" value="{{ src.url }}" placeholder="{{ 'http://127.0.0.1:8090/v1' if sid == 'pi' else 'http://192.168.0.22:8090/v1' }}"></label>
+        <label class="block">Model <span class="muted small">(prázdne = predvolený)</span>
+          <input type="text" data-field="model" value="{{ src.model }}" list="llm-models-{{ sid }}" placeholder="napr. gemma3:12b">
+          <datalist id="llm-models-{{ sid }}"></datalist></label>
+        <label class="block">API kľúč <span class="muted small" data-keystate>({{ "nastavený" if llm_keys[sid] else "nenastavený" }})</span>
+          <span class="pw"><input type="password" data-key placeholder="{{ '••••••••' if llm_keys[sid] else 'voliteľné' }}" autocomplete="off">
+          <button class="mini" type="button" data-act="key">Uložiť kľúč</button></span></label>
+        <p><button class="mini" type="button" data-act="test">Otestovať</button> <span class="small" data-out></span></p>
+      </div>
+    {% endfor %}
+    </div>
+  </section>
+
+{% if internet_feature %}
+  <section class="card" id="internet-card">
+    <h2>Internet</h2>
+    <p class="muted small">Či hlava smie ísť na internet, sa zapína v chate zaškrtnutím „internet“. Hľadá sa len na
+      výslovnú žiadosť („nájdi na internete…“, „vyhľadaj…“). Odkazy z chatu číta Pi priamo.
+      Hľadanie ide cez <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI API</a>
+      (kľúč z platform.openai.com – predplatné ChatGPT Plus nestačí, API sa platí zvlášť podľa použitia; odíde len
+      hľadaný dotaz, nie rozhovor), alebo cez
+      <a href="https://api-dashboard.search.brave.com/" target="_blank" rel="noopener">Brave Search API</a>.
+      Keď sú oba kľúče, použije sa OpenAI. Kľúče sa uložia len do secrets.env na Pi a do prehliadača sa nevrátia.</p>
+    <label class="block">OpenAI API kľúč <span class="muted small" id="openai-state">({{ "nastavený" if openai_key else "nenastavený" }})</span>
+      <span class="pw"><input type="password" id="openai-key" placeholder="{{ '••••••••' if openai_key else 'sk-…' }}" autocomplete="off">
+      <button class="mini" type="button" id="openai-save">Uložiť kľúč</button></span></label>
+    <label class="block">OpenAI model (musí podporovať nástroj web_search)
+      <input type="text" id="openai-model" value="{{ settings.openai_model }}" maxlength="60" autocomplete="off"></label>
+    <label class="block">Brave Search API kľúč <span class="muted small" id="brave-state">({{ "nastavený" if brave_key else "nenastavený" }})</span>
+      <span class="pw"><input type="password" id="brave-key" placeholder="{{ '••••••••' if brave_key else 'BSA…' }}" autocomplete="off">
+      <button class="mini" type="button" id="brave-save">Uložiť kľúč</button></span></label>
+    <p><button class="mini" type="button" id="internet-test">Otestovať hľadanie</button> <span class="small" id="internet-out"></span></p>
+  </section>
+{% endif %}
+
+  <section class="card" id="tools-card">
+    <h2>Zdroje informácií (MCP)</h2>
+    <p class="muted small">Hlava si v chate sama zistí aktuálne údaje, keď sa na ne pýtaš (napr. „aké bude dnes počasie?“,
+      „aké bude počasie cez víkend v Paríži?“, „má Katka nejaké úlohy?“). Každý zdroj je MCP server – na Pi alebo v domácej sieti (rodinný dashboard na NAS).</p>
+    <label class="inline">Domov (miesto, keď ho v otázke nepovieš)
+      <input type="text" maxlength="80" data-setting="home_location" value="{{ settings.home_location }}" placeholder="napr. Bratislava">
+    </label>
+    {% for sid, src in tool_sources.items() %}
+    <div class="tool-src">
+      <label class="switch"><input type="checkbox" data-tool="{{ sid }}" {{ 'checked' if settings.tools.get(sid, True) }}>
+        <b>{{ src.name }}</b></label> <span class="muted small">– {{ src.about }}</span>
+      <button class="mini" type="button" data-tool-test="{{ sid }}">Otestovať</button>
+      <pre class="small tool-out" data-tool-out="{{ sid }}" hidden></pre>
+    </div>
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <h2>Externé služby (OpenAI, Anthropic)</h2>
+    <p class="muted">Zadávanie API kľúčov pribudne v etape E4.</p>
+  </section>
+
+  <section class="card">
+    <h2>Zmena hesla</h2>
+    <form id="pw-form" class="pw">
+      <input type="password" name="old" placeholder="Pôvodné heslo" autocomplete="current-password" required>
+      <input type="password" name="new" placeholder="Nové heslo (min. 8 znakov)" autocomplete="new-password" required>
+      <button class="primary">Zmeniť</button>
+    </form>
+  </section>
+  <div id="toast" class="toast" hidden></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/live.js?v={{ v }}"></script>
+<script src="/static/js/voice.js?v={{ v }}"></script>
+<script src="/static/js/settings.js?v={{ v }}"></script>
+{% endblock %}

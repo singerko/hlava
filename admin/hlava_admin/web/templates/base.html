@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Hlava{% endblock %} · hlava_admin</title>
+  <link rel="stylesheet" href="/static/css/app.css?v={{ v }}">
+</head>
+<body>
+  {% if user %}
+  <header class="topbar">
+    <div class="brand"><span class="logo">◉</span> Hlava</div>
+    <nav>
+      <a href="/" class="{{ 'active' if page == 'dashboard' }}">Prehľad</a>
+      <a href="/reminders" class="{{ 'active' if page == 'reminders' }}">Pripomienky</a>
+      <a href="/history" class="{{ 'active' if page == 'history' }}">História</a>
+      <a href="/learn" class="{{ 'active' if page == 'learn' }}">Učenie</a>
+      <a href="/settings" class="{{ 'active' if page == 'settings' }}">Nastavenia</a>
+    </nav>
+    <div class="right">
+      {% if simulate %}<span class="pill warn" title="Bez skutočného hardvéru">simulácia</span>{% endif %}
+      <span id="conn" class="pill" title="Spojenie so službami">pripájam…</span>
+      <form method="post" action="/logout"><button class="link">Odhlásiť</button></form>
+    </div>
+  </header>
+  <div id="alerts" class="alerts" hidden></div>
+  {% endif %}
+  <main>{% block content %}{% endblock %}</main>
+  <script>window.HLAVA_V = "{{ v }}";</script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

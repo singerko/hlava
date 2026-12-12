@@ -1,0 +1,5 @@
+-r requirements.txt
+pytest>=8
+# na PC (simulácia); na Pi sú z apt (python3-opencv, python3-numpy)
+numpy
+opencv-python-headless

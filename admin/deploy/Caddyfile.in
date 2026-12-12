@@ -1,0 +1,15 @@
+# Generované z deploy/Caddyfile.in skriptom deploy/install_pi.sh – neupravovať ručne.
+# HTTPS s lokálnou certifikačnou autoritou Caddy (tls internal).
+# Koreňový certifikát na import do prehliadača/OS: https://<pi>/ca.crt
+{
+	skip_install_trust
+	default_sni @@DEFAULT_SNI@@
+}
+
+@@SITES@@ {
+	tls internal
+	reverse_proxy 127.0.0.1:8000 {
+		# MJPEG, WebSocket a streaming chatu bez bufferovania
+		flush_interval -1
+	}
+}

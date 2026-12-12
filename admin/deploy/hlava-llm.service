@@ -1,0 +1,18 @@
+[Unit]
+Description=Hlava – lokálny jazykový model na CPU (llama.cpp + Gemma 3 4B)
+After=network.target
+
+[Service]
+Type=simple
+User=singerko
+Group=singerko
+# CPU model: nech má kamera/web prednosť
+Nice=5
+ExecStart=/home/singerko/src/llama.cpp/build/bin/llama-server \
+  -m /home/singerko/projekt/hlava_admin_data/models/llm/gemma-3-4b-it-Q4_K_M.gguf \
+  --alias gemma-3-4b --host 127.0.0.1 --port 8090 -t 4 -c 4096 --parallel 1 --no-webui
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

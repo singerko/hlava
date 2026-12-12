@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.devdata/
+.pytest_cache/
+secrets.env
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+specifikacia_hlava_admin.txt
+postup.txt

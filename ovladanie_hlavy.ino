@@ -74,10 +74,11 @@ const uint8_t START_ORDER[4] = { IDX_LID_R, IDX_LID_L, IDX_EYE_R, IDX_EYE_L };
 const unsigned long START_DELAY_MS = 400;
 
 // true = serva krku sa zapnu hned po starte (az ked je krk nakalibrovany)
-const bool NECK_AUTO_START = false;
+const bool NECK_AUTO_START = true;    // krk je nakalibrovany, zapina sa hned po starte
 
 // po zapnuti pockaj a spusti ukazku A (0 = nespustat)
-const unsigned long AUTO_DEMO_MS = 3000;
+// 0 = ukazka sa po starte nespusti: hlavu ovlada Pi (admin) a otvorenie portu Arduino resetne
+const unsigned long AUTO_DEMO_MS = 0;
 
 // ================= kalibracia (mikrosekundy) =================
 // --- krk ---  stredy najdi prikazom U (napr. U 1 1480) a zapis sem
@@ -85,7 +86,8 @@ const float YAW_CENTER    = 1500;   // hlava pozera rovno dopredu
 const float YAW_RANGE     = 600;    // posun pri Y 100 (minus = opacny smer), max ~850 (mrtvy bod tiahla)
 const float NECK_A_CENTER = 1500;   // ramienko zvislo | (krk najvyssie)
 const float NECK_B_CENTER = 1500;
-const float NOD_RANGE     = 400;    // posun pri N 100: serva proti sebe / \ (znizenie)
+const float NOD_RANGE     = 900;    // posun pri N 100: serva proti sebe / \ (znizenie); povodne 400
+                                    // (jedno servo dovnutra znesie 950 – pozri TILT_RANGE; N+T orezie US_MIN)
 const float TILT_RANGE    = 950;    // posun jedneho serva dovnutra pri T 100 / T -100 (naklon)
 // --- oci ---
 const float EYE_R_CENTER = 1500, EYE_R_DIR = 1;

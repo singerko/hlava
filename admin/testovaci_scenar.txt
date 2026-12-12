@@ -1,0 +1,37 @@
+# Krátky testovací scenár (asi 1,5 minúty)
+# Konzola na Pi:  ./spusti_scenar < testovaci_scenar.txt
+# V prehliadači maj otvorený Prehľad a raz doň klikni (zvuk). Krok „čakaj“: Enter.
+
+nový rozhovor
+povedz: Ahoj! Ukážem ti, čo všetko viem.
+
+# pohyby – pri každom sa na Prehľade zvýrazní ovládač (žmurk, náklon, sklon)
+povedz: Viem žmurknúť. [pohyb: žmurkni]
+povedz: Viem nakloniť hlavu doľava.
+pohyb: nakloň hlavu doľava
+pauza: 1
+pohyb: nakloň hlavu rovno
+povedz: A viem aj prikývnuť. [pohyb: prikývni]
+
+# kamera – zvýrazní prepínač Kamera v Zariadeniach a zapne ju
+povedz: Viem si pustiť kameru.
+kamera: zapni
+povedz: Tu vidím, čo je predo mnou. [ukáž: obraz kamery 4]
+povedz: A rozpoznám aj predmety. [nastav: detekcia zapni]
+povedz: Kameru si viem aj vypnúť.
+kamera: vypni
+pauza: 1
+
+# posuvník a prepínače v chate
+povedz: Hlasitosť si viem nastaviť sama.
+nastav: hlasitosť 60
+povedz: Odpovedať viem aj nahlas. [ukáž: nahlas 3]
+
+# otázka – vyzerá, akoby ju napísal používateľ
+povedz: A viem aj, koľko je hodín.
+spýtaj sa: Aký je práve čas?
+
+# čakanie na Enter
+povedz: A teraz chvíľu počkám.
+čakaj
+povedz: Test je hotový. Ďakujem! [pohyb: stred]

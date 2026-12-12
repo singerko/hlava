@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Pripomienky{% endblock %}
+{% block content %}
+<div class="learn-page">
+  <section class="card">
+    <div class="card-head">
+      <h2>Čakajúce pripomienky</h2>
+      <button class="mini danger" id="rem-dedupe" hidden>Zmazať duplicity</button>
+    </div>
+    <p class="muted small">Pripomienky zadáš v chate, napr. „o 10 minút mi povedz, že sú špagety uvarené“ alebo
+      „pripomeň mi o 17:30 tréning“. Prežijú reštart; ak bolo Pi v tom čase vypnuté, hlava sa ozve hneď po štarte.</p>
+    <div id="rem-pending" class="rem-list"><p class="muted">Načítavam…</p></div>
+  </section>
+  <section class="card">
+    <div class="card-head">
+      <h2>Prebehnuté</h2>
+      <button class="mini" id="rem-clear" hidden>Vymazať zoznam</button>
+    </div>
+    <div id="rem-done" class="rem-list"></div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/live.js?v={{ v }}"></script>
+<script src="/static/js/reminders.js?v={{ v }}"></script>
+{% endblock %}

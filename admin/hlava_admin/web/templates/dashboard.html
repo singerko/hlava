@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block title %}Prehľad{% endblock %}
+{% block content %}
+<div class="grid">
+
+  <div class="col col-l">
+  <div class="cams">
+  <section class="card camera">
+    <div class="card-head">
+      <h2>Kamera</h2>
+      <div class="scene-ctl small">
+        <label class="switch" title="YOLOv8 na Hailo-10H">
+          <input type="checkbox" id="detection" {{ 'checked' if settings.detection }}> detekcia objektov
+        </label>
+        <button class="mini" id="learn-open" title="Zmrazí snímku a naučí sa, kto/čo na nej je">📸 Naučiť</button>
+      </div>
+    </div>
+    <div class="cam-box">
+      <img id="cam-img" alt="Obraz kamery" src="/stream/camera.mjpg">
+      <div class="cam-overlay small" id="cam-info">—</div>
+    </div>
+    <div class="det-list small" id="det-list"></div>
+  </section>
+
+  <section class="card headcam">
+    <div class="card-head">
+      <h2>Pohľad na hlavu</h2>
+      <div class="scene-ctl small">
+        <span class="muted" id="hc-info" title="Skutočné rozlíšenie a snímky za sekundu"></span>
+        <select id="hc-dev" title="Kamera tohto počítača" hidden></select>
+        <label class="switch" title="Zrkadlovo otočiť obraz"><input type="checkbox" id="hc-mirror"> zrkadliť</label>
+        <button class="mini" id="hc-btn">Zapnúť kameru</button>
+      </div>
+    </div>
+    <div class="cam-box headcam-box" id="headcam">
+      <video id="hc-video" autoplay muted playsinline hidden></video>
+      <div class="headcam-empty muted small" id="hc-msg">Kamera tohto počítača (obraz zostáva len v prehliadači)</div>
+    </div>
+  </section>
+  </div>
+
+  <section class="card scene">
+    <div class="card-head">
+      <h2>Čo kamera vidí</h2>
+      <div class="scene-ctl small">
+        <label class="switch"><input type="checkbox" id="scene-enabled" {{ 'checked' if settings.scene_enabled }}> zapnuté</label>
+        <select id="scene-engine" title="Spôsob popisu">
+          {% for v, l in [("auto", "automaticky"), ("vlm", "AI z obrazu (VLM)"), ("basic", "zoznam detekcií")] %}
+          <option value="{{ v }}" {{ 'selected' if settings.scene_engine == v }}>{{ l }}</option>
+          {% endfor %}
+        </select>
+        <select id="scene-interval" title="Ako často">
+          {% for v in [5, 10, 20, 30, 60] %}
+          <option value="{{ v }}" {{ 'selected' if settings.scene_interval_s == v }}>každých {{ v }} s</option>
+          {% endfor %}
+        </select>
+        <select id="llm-source" title="Jazykový model (slovenčina)">
+          {% for sid, src in settings.llm_sources.items() %}
+          <option value="{{ sid }}" {{ 'selected' if settings.llm_source == sid }} {{ 'disabled' if not src.url }}>🗣 {{ src.name }}{{ ' (nenastavený)' if not src.url }}</option>
+          {% endfor %}
+        </select>
+        <button class="mini" id="scene-now">Popíš teraz</button>
+      </div>
+    </div>
+    <p class="scene-text" id="scene-text">Čakám na prvý popis…</p>
+    <form class="scene-fix" id="scene-fix" hidden>
+      <textarea name="corrected" rows="2" maxlength="2000"></textarea>
+      <div class="scene-fix-bar small">
+        <span class="muted">Oprav text tak, ako má byť správne. Hlava sa podľa opráv bude riadiť a uložia sa aj na neskoršie dotrénovanie.</span>
+        <button class="mini" type="button" data-act="cancel">Zrušiť</button>
+        <button class="primary" type="submit">Uložiť opravu</button>
+      </div>
+    </form>
+    <div class="scene-meta muted small"><span id="scene-meta"></span>
+      <button class="mini" id="scene-fix-open" hidden title="Opraviť chyby v slovenčine">✎ Opraviť</button></div>
+  </section>
+
+  <div class="row2">
+  <section class="card audio">
+    <div class="card-head">
+      <h2>Zvuk</h2>
+      <div class="audio-ctl small">
+        <label>zdroj
+          <select id="audio-source">
+            <option value="mic" {{ 'selected' if settings.audio_source == 'mic' }}>mikrofóny</option>
+            <option value="generator" {{ 'selected' if settings.audio_source == 'generator' }}>generátor (test)</option>
+          </select>
+        </label>
+        <label>hlasitosť <input type="range" id="volume" min="0" max="100" value="{{ settings.volume }}"> <output id="volume-out">{{ settings.volume }}</output> %</label>
+      </div>
+    </div>
+    {% for key, src, name in [("mic0", "mic0", "Mikrofón 1 (ľavý)"), ("mic1", "mic1", "Mikrofón 2 (pravý)"), ("speaker", "out", "Hlas (výstup)")] %}
+    <div class="osc-row off" data-dev="{{ key }}" data-src="{{ src }}">
+      <div class="osc-label">{{ name }}
+        {% if key == "speaker" %}<button class="mini" id="test-tone" title="Prehrá testovací tón">▶ test</button>{% endif %}
+      </div>
+      <canvas class="osc"></canvas>
+      <div class="osc-meta small">
+        <div class="lvl"><span class="lvl-bar"></span></div>
+        <span class="osc-text muted">vypnuté</span>
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+
+  <section class="card devices">
+    <div class="card-head"><h2>Zariadenia</h2><span class="muted small">vypnuté sa nespracúva</span></div>
+    <div class="dev-list">
+      {% for name, d in devices.items() %}
+      <label class="dev" data-dev="{{ name }}">
+        <input type="checkbox" {{ 'checked' if d.enabled }}>
+        <span class="dev-name">{{ labels[name] }}</span>
+        <span class="dev-state small muted">—</span>
+      </label>
+      {% endfor %}
+    </div>
+    <div class="dev-models muted small">Výber modelov (uvažovanie, rozpoznávanie reči, reč, hlas) pribudne v etapách E4–E5.</div>
+  </section>
+  </div>
+
+  <section class="card status">
+    <div class="card-head"><h2>Stav</h2><span class="muted small" id="st-updated">—</span></div>
+    <div class="st-grid">
+      <div class="st-box" data-level="cpu_temp">
+        <div class="st-title">Teplota CPU</div>
+        <div class="st-val"><span data-k="cpu_temp">—</span> °C</div>
+        <canvas class="spark" data-series="cpu_temp" width="160" height="32"></canvas>
+      </div>
+      <div class="st-box">
+        <div class="st-title">Vyťaženie CPU</div>
+        <div class="st-val"><span data-k="cpu_pct">—</span> %</div>
+        <div class="cores" id="cores"></div>
+        <canvas class="spark" data-series="cpu_pct" width="160" height="32"></canvas>
+      </div>
+      <div class="st-box" data-level="load">
+        <div class="st-title">Load (1 / 5 / 15 min)</div>
+        <div class="st-val"><span data-k="load">—</span></div>
+        <canvas class="spark" data-series="load" width="160" height="32"></canvas>
+      </div>
+      <div class="st-box">
+        <div class="st-title">RAM</div>
+        <div class="st-val"><span data-k="ram">—</span></div>
+        <div class="muted small">swap <span data-k="swap">—</span></div>
+        <canvas class="spark" data-series="ram" width="160" height="32"></canvas>
+      </div>
+      <div class="st-box" data-level="ext5v">
+        <div class="st-title">Napájanie</div>
+        <div class="st-val"><span data-k="ext5v">—</span> V · <span data-k="watts">—</span> W</div>
+        <div class="muted small">frekvencia <span data-k="freq">—</span> MHz</div>
+        <canvas class="spark" data-series="watts" width="160" height="32"></canvas>
+      </div>
+      <div class="st-box" data-level="throttled">
+        <div class="st-title">Throttling</div>
+        <div class="st-val"><span data-k="throttled">—</span></div>
+        <div class="muted small" data-k="throttled_boot">—</div>
+      </div>
+      <div class="st-box" data-level="hailo_temp">
+        <div class="st-title">AI HAT+ 2 (Hailo-10H)</div>
+        <div class="st-val"><span data-k="hailo_temp">—</span> °C</div>
+        <div class="muted small"><span data-k="hailo_info">—</span></div>
+        <canvas class="spark" data-series="hailo_temp" width="160" height="32"></canvas>
+      </div>
+      <div class="st-box">
+        <div class="st-title">Systém</div>
+        <div class="small">
+          <div>IP <span data-k="ip">—</span> · Wi-Fi <span data-k="wifi">—</span></div>
+          <div>SD voľné <span data-k="disk">—</span> GB · uptime <span data-k="uptime">—</span></div>
+          <div>kamera <span data-k="hw_camera">—</span> · zvuk <span data-k="hw_sound">—</span> · Arduino <span data-k="hw_arduino">—</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  </div>
+
+  <div class="col col-r">
+  <section class="card chat" data-head="{{ settings.head_name }}" data-user="{{ settings.user_name or 'Ty' }}">
+    <div class="card-head">
+      <h2>Chat</h2>
+      <div class="chat-ctl small">
+        <label class="switch" title="Hlava odpovie aj hlasom (výstup podľa Nastavení: prehliadač alebo reproduktor Pi)"><input type="checkbox" id="chat-speak" {{ 'checked' if settings.speak }} {{ 'disabled' if not devices.speaker.enabled }}> nahlas</label>
+{% if internet_feature %}
+        <label class="switch" title="Hlava smie čítať odkazy z chatu a na výslovnú žiadosť („nájdi na internete…“) hľadať cez OpenAI / Brave API. Zdroje ukáže pod odpoveďou."><input type="checkbox" id="chat-internet" {{ 'checked' if settings.internet }}> internet</label>{% endif %}
+        <button class="mini" id="chat-new" title="Začať nový rozhovor (starý ostane v Histórii)">＋ Nový</button>
+        <a class="mini-link" href="/history">História</a>
+      </div>
+    </div>
+    <div class="chat-log" id="chat-log" aria-live="polite">
+      <p class="muted small chat-empty">Napíš hlave otázku – napr. „Čo vidíš?“ alebo „Kto je pred tebou?“</p>
+    </div>
+    <form class="chat-input" id="chat-form">
+      <textarea id="chat-text" rows="1" placeholder="Napíš správu… (Enter odošle, Shift+Enter nový riadok)" maxlength="2000"></textarea>
+      <button class="primary" type="submit" id="chat-send">Odoslať</button>
+    </form>
+  </section>
+
+  <section class="card motion" id="motion" data-flip='{{ settings.motion_flip | tojson }}'>
+    <div class="card-head">
+      <h2>Pohyb hlavy <span class="mo-dot" id="mo-dot" title="Arduino">●</span></h2>
+      <div class="scene-ctl small">
+        <button class="mini" id="mo-neck" title="Serva krku (K 4 / K 0)">krk: —</button>
+      </div>
+    </div>
+    <svg class="mo-fig" id="mo-fig" viewBox="0 0 220 200" role="img" aria-label="Očakávaná poloha hlavy"></svg>
+    <p class="muted small mo-hint">Smery sú z tvojho pohľadu (◀ = tvoja ľavá). Ak sa os hýbe naopak, zaškrtni ⇄.</p>
+    <p class="mo-warn small" id="mo-warn" hidden></p>
+    <div class="mo-axes">
+      {% for ax, label, lo, hi, flip in [("Y", "otočenie", -100, 100, "Y"), ("E", "oči", -100, 100, "E"),
+                                         ("T", "náklon", -100, 100, "T"), ("N", "sklon", 0, 100, ""),
+                                         ("L", "viečka", 0, 100, "")] %}
+      <label class="mo-row">
+        <span class="mo-lab">{{ label }}</span>
+        <input type="range" min="{{ lo }}" max="{{ hi }}" step="1" value="0" data-axis="{{ ax }}">
+        <output data-out="{{ ax }}">0</output>
+        {% if flip %}<span class="mo-flip" title="Os sa posiela opačne"><input type="checkbox" data-flip="{{ flip }}">⇄</span>{% else %}<span></span>{% endif %}
+      </label>
+      {% endfor %}
+    </div>
+    <div class="mo-btns">
+      <button class="mini" data-cmd="B" title="Žmurkni oboma">😉 žmurk</button>
+      <button class="mini" data-cmd="BL" data-side="L" title="Žmurkni okom na tvojej ľavej strane">◀ oko</button>
+      <button class="mini" data-cmd="BR" data-side="R" title="Žmurkni okom na tvojej pravej strane">oko ▶</button>
+      <button class="mini" data-cmd="G" title="Rozhliadni sa (zapne otáčanie krku)">👀 rozhliadni</button>
+      <button class="mini" data-cmd="A" title="Ukážka (zapne krk)">▶ ukážka</button>
+      <button class="mini" data-cmd="C" title="Všetko do stredu">⟲ stred</button>
+      <label class="mo-flip small" title="Vymeň ľavé a pravé oko pri žmurkaní"><input type="checkbox" data-flip="lids">⇄ oči</label>
+    </div>
+    <details class="mo-console small">
+      <summary>Príkaz a výpis</summary>
+      <form id="mo-form" class="mo-form"><input id="mo-cmd" placeholder="napr. Y 30, P 0 10 0 0 0, ?" autocomplete="off" maxlength="40"><button class="mini">Poslať</button></form>
+      <pre id="mo-log" class="mo-log"></pre>
+    </details>
+  </section>
+  </div>
+
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.HLAVA = { oscWindow: {{ settings.osc_window_s | int }} };</script>
+<script src="/static/js/live.js?v={{ v }}"></script>
+<script src="/static/js/oscilloscope.js?v={{ v }}"></script>
+<script src="/static/js/learn-modal.js?v={{ v }}"></script>
+<script src="/static/js/dashboard.js?v={{ v }}"></script>
+<script src="/static/js/voice.js?v={{ v }}"></script>
+<script src="/static/js/chat.js?v={{ v }}"></script>
+<script src="/static/js/motion.js?v={{ v }}"></script>
+<script src="/static/js/headcam.js?v={{ v }}"></script>
+{% endblock %}

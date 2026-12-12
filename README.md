@@ -26,6 +26,7 @@ pre moje ciele.
 | Otáčanie hlavy | tiahlo serva, malý rozsah | **ozubené kolesá 54:46, rozsah ±90°** (hlava ±90° ≈ servo ±77°) |
 | Oko | plné oko | **kamera Camera Module 3 priamo v oku** |
 | Výpočty / AI | — | Raspberry Pi 5 + AI HAT+ 2 (rozpoznávanie objektov) |
+| Ovládanie | — | [webové rozhranie](admin/README.md) s kamerou, chatom a ovládaním pohybu |
 | Zvuk | — | reproduktor (MAX98357A) + 2× mikrofón INMP441 na smer zvuku |
 | Podstavec | — | nový 3D tlačený podstavec na všetku elektroniku |
 
@@ -267,16 +268,35 @@ Arduino odpovedá `OK` alebo `ERR …`.
 | `S 100` · `W 1000` | rýchlosť v % · bezpečnostný časovač v ms (bez príkazov sa hlava vráti do stredu) | |
 | `?` · `H` | stav · nápoveda | |
 
-> [!NOTE]
-> Otvorenie sériového portu Arduino reštartuje a firmvér po 3 s sám spustí ukážku `A`
-> vrátane otáčania hlavy o ±90°. Pri testoch z Pi buď odpoj napájanie serv, alebo vo
-> firmvéri nastav `AUTO_DEMO_MS = 0`.
+Nastavenie pre ovládanie z Pi (konštanty na začiatku firmvéru):
+
+| Konštanta | Hodnota | Význam |
+|---|---|---|
+| `AUTO_DEMO_MS` | `0` | po štarte sa nespúšťa ukážka `A`. Otvorenie sériového portu Arduino reštartuje; pri inej hodnote by sa po každom pripojení Pi hlava rozbehla o ±90°. |
+| `NECK_AUTO_START` | `true` | serva krku sa zapnú hneď po štarte (stred) |
+| `NOD_RANGE` | `900` | rozsah sklonu pri `N 100` (pôvodne 400). Pohľad dole je tak dvakrát hlbší. |
+
+## Webové rozhranie (admin)
+
+![Webové rozhranie – Prehľad](admin/docs/admin_prehlad.webp)
+
+Raspberry Pi poskytuje webové rozhranie v lokálnej sieti (HTTPS):
+- živý obraz z kamery v oku s detekciou objektov na Hailo-10H,
+- slovenský popis scény,
+- oscilogramy mikrofónov,
+- stav Pi a AI HAT,
+- chat s hlavou (jazykový model, reč, pripomienky),
+- ovládanie pohybu hlavy posuvníkmi alebo vetou v chate („pozri vľavo hore“, „zažmurkaj“).
+
+Kód, popis jednotlivých častí stránky a konfigurácie sú v
+**[`admin/README.md`](admin/README.md)**.
 
 ## Štruktúra repozitára
 
 ```
 .
 ├── ovladanie_hlavy.ino   firmvér pre Arduino UNO
+├── admin/                webové rozhranie na Raspberry Pi (pozri admin/README.md)
 ├── CLAUDE.md             úplný technický popis projektu
 ├── dokumentacia/         schéma zapojenia, BOM, prehľadové obrázky
 ├── komponenty/           fotky použitých komponentov

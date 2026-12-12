@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Prihlásenie{% endblock %}
+{% block content %}
+<div class="login-wrap">
+  <form class="card login" method="post" action="/login">
+    <h1><span class="logo">◉</span> Hlava</h1>
+    <p class="muted">Rozhranie animatronickej AI hlavy</p>
+    {% if no_users %}
+      <div class="notice warn">
+        Heslo ešte nie je nastavené. Na Raspberry Pi spusti:<br>
+        <code>~/projekt/hlava_admin/.venv/bin/python -m hlava_admin.cli set-password</code>
+      </div>
+    {% endif %}
+    {% if error %}<div class="notice crit">{{ error }}</div>{% endif %}
+    <label>Meno <input name="username" value="admin" autocomplete="username" required></label>
+    <label>Heslo <input name="password" type="password" autocomplete="current-password" required autofocus></label>
+    <button class="primary" type="submit">Prihlásiť</button>
+    {% if has_ca %}
+    <p class="muted small">Prehliadač hlási nedôveryhodný certifikát? Stiahni
+      <a href="/ca.crt">certifikát hlavy</a> a naimportuj ho ako dôveryhodnú certifikačnú autoritu.</p>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

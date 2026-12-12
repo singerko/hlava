@@ -1,0 +1,11 @@
+[project]
+name = "hlava_admin"
+version = "0.1.0"
+description = "Webové rozhranie animatronickej AI hlavy (Raspberry Pi 5 + Hailo-10H)"
+requires-python = ">=3.11"
+
+[project.scripts]
+hlava-admin = "hlava_admin.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

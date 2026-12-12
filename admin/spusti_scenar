@@ -1,0 +1,4 @@
+#!/bin/bash
+# Scenár hlavy z konzoly:  ./spusti_scenar < scenar.txt   |   ./spusti_scenar scenar.txt   |   --bez-cakania
+cd "$(dirname "$(readlink -f "$0")")"
+exec .venv/bin/python -m hlava_admin.scenario_cli "$@"

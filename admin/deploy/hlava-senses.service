@@ -1,0 +1,25 @@
+[Unit]
+Description=Hlava – hardvérová služba (kamera, zvuk, Hailo, stav)
+After=network.target sound.target
+
+[Service]
+# Hailo/VLM sa pri ukončení niekedy zasekne – nečakaj 90 s, ovládač zariadenie uvoľní aj po kill
+TimeoutStopSec=10
+Environment=HAILORT_LOGGER_PATH=NONE
+Type=simple
+User=singerko
+Group=singerko
+SupplementaryGroups=video audio render gpio i2c dialout
+WorkingDirectory=/home/singerko/projekt/hlava_admin
+Environment=HLAVA_DATA=/home/singerko/projekt/hlava_admin_data
+Environment=HLAVA_SENSES_SOCK=/run/hlava/senses.sock
+Environment=PYTHONUNBUFFERED=1
+RuntimeDirectory=hlava
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=yes
+ExecStart=/home/singerko/projekt/hlava_admin/.venv/bin/python -m hlava_admin.senses
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

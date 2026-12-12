@@ -1,0 +1,19 @@
+[Unit]
+Description=Hailo Ollama – lokálne LLM na Hailo-10H (len 127.0.0.1:11434)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=singerko
+Group=singerko
+SupplementaryGroups=render video
+# konfigurácia: ~/.config/hailo-ollama/hailo-ollama.json (host 127.0.0.1, port 11434)
+Environment=HOME=/home/singerko
+Environment=XDG_CONFIG_HOME=/home/singerko/.config
+ExecStart=/usr/bin/hailo-ollama
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

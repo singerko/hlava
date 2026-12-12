@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}História{% endblock %}
+{% block content %}
+<div class="hist">
+  <section class="card">
+    <div class="card-head"><h2>Rozhovory</h2><span class="muted small" id="hist-count"></span></div>
+    <div class="learn-tools"><input type="search" id="hist-q" placeholder="Hľadať v rozhovoroch…" autocomplete="off"></div>
+    <div class="hist-list" id="hist-list"><p class="muted">Načítavam…</p></div>
+  </section>
+  <section class="card hist-view" data-head="{{ settings.head_name }}" data-user="{{ settings.user_name or 'Ty' }}">
+    <div class="card-head">
+      <h2 id="hist-title">Vyber rozhovor</h2>
+      <button class="mini danger" id="hist-del" hidden>Zmazať rozhovor</button>
+    </div>
+    <div class="chat-log" id="hist-log"></div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/live.js?v={{ v }}"></script>
+<script src="/static/js/history.js?v={{ v }}"></script>
+{% endblock %}

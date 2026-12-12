@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Učenie{% endblock %}
+{% block content %}
+<div class="learn-page">
+  <section class="card">
+    <div class="card-head">
+      <h2>Naučené osoby a predmety</h2>
+      <button class="primary" id="learn-new">📸 Naučiť nové</button>
+    </div>
+    <div class="learn-tools">
+      <input type="search" id="known-q" placeholder="Hľadať podľa názvu…" autocomplete="off">
+      <select id="known-kind">
+        <option value="">všetko</option>
+        <option value="person">osoby</option>
+        <option value="object">predmety</option>
+      </select>
+      <label class="switch small" title="Rozpoznávať naučené mená v obraze">
+        <input type="checkbox" id="recognition" {{ 'checked' if settings.recognition }}> rozpoznávanie zapnuté
+      </label>
+      <span class="muted small" id="known-count"></span>
+    </div>
+    <div id="known-list" class="known-list"><p class="muted">Načítavam…</p></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Opravy slovenčiny</h2>
+      <a class="mini-link" href="/api/corrections/export.jsonl" download>⬇ Export na dotrénovanie (JSONL)</a>
+    </div>
+    <p class="muted small">Opravy z boxu „Čo kamera vidí“ (✎ Opraviť) a z odpovedí v chate (✎). Najnovšie označené opravy dostáva jazykový model
+      ako vzor, ako má písať (zvlášť pre popis scény a pre chat). Všetky sa dajú exportovať a neskôr použiť na dotrénovanie modelu (LoRA) na výkonnejšom stroji.</p>
+    <div class="learn-tools">
+      <input type="search" id="corr-q" placeholder="Hľadať v opravách…" autocomplete="off">
+      <label class="small">Vzorov v zadaní
+        <input type="number" id="llm_examples" min="0" max="20" value="{{ settings.llm_examples }}" style="width:70px">
+      </label>
+      <span class="muted small" id="corr-count"></span>
+    </div>
+    <div id="corr-list" class="corr-list"><p class="muted">Načítavam…</p></div>
+  </section>
+
+  <section class="card">
+    <h2>Ako to funguje</h2>
+    <ul class="muted small">
+      <li><b>Osoba</b> sa rozpoznáva podľa tváre – pri učení musí byť tvár vidieť. Neznámy človek ostane „osoba“.</li>
+      <li><b>Predmet</b> sa rozpoznáva podľa vzhľadu výrezu, ak ho detekcia nájde ako rovnaký druh (napr. hrnček). Úplne rovnaké predmety sa odlíšiť nedajú.</li>
+      <li><b>Zabudnúť</b> zmaže meno aj všetky príklady – hneď sa prestane rozpoznávať. Zlý príklad sa dá zmazať aj samostatne (✕ na náhľade).</li>
+      <li><b>Premenovať</b> na meno, ktoré už existuje, obe zlúči do jedného.</li>
+      <li>Všetko ostáva len na Pi (<code>~/projekt/hlava_admin_data/known/</code>), nič sa neposiela von.</li>
+    </ul>
+    <div class="learn-thr small">
+      <label>Prah tváre <input type="range" id="face_match" min="0.30" max="0.70" step="0.01" value="{{ settings.face_match }}"> <b id="face_match_v">{{ settings.face_match }}</b></label>
+      <label>Prah predmetu <input type="range" id="object_match" min="0.50" max="0.95" step="0.01" value="{{ settings.object_match }}"> <b id="object_match_v">{{ settings.object_match }}</b></label>
+      <span class="muted">vyšší = prísnejšie (menej omylov, ale častejšie nespozná)</span>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/live.js?v={{ v }}"></script>
+<script src="/static/js/learn-modal.js?v={{ v }}"></script>
+<script src="/static/js/learn.js?v={{ v }}"></script>
+{% endblock %}

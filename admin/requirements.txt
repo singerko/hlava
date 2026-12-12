@@ -1,0 +1,13 @@
+# Na Pi sa inštaluje do venv s --system-site-packages (picamera2, hailo_platform, numpy, psutil z apt)
+fastapi>=0.115
+uvicorn>=0.32
+jinja2>=3.1
+itsdangerous>=2.2
+httpx>=0.28
+websockets>=13
+python-multipart>=0.0.9
+psutil>=5.9
+sounddevice>=0.5     # vyžaduje apt libportaudio2
+piper-tts==1.9.0     # reč (TTS) lokálne na CPU, hlasy v hlava_admin_data/voices
+pyserial==3.5
+mcp>=2.3,<3          # MCP klient/servery (zdroje informácií: počasie, …)
