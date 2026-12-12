@@ -1,9 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Prehľad{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/vendor/xterm/xterm.css?v={{ v }}">
+<script>if (localStorage.getItem("hlava.influencer") === "1") document.documentElement.classList.add("influencer");</script>{% endblock %}
 {% block content %}
 <div class="grid">
 
   <div class="col col-l">
+  <section class="card term" id="term-card">
+    <div class="card-head"><div class="tabs" id="term-tabs"><button type="button" class="tab on" data-view="term">Terminál</button><button type="button" class="tab" data-view="desk">Plocha</button></div><span class="muted small" id="term-info">bash na Pi</span></div>
+    <div class="term-box" id="term"></div>
+    <div class="desk-box" id="desk" hidden><div class="desk-msg muted" id="desk-msg">pripájam plochu…</div></div>
+  </section>
   <div class="cams">
   <section class="card camera">
     <div class="card-head">
@@ -244,4 +251,7 @@
 <script src="/static/js/chat.js?v={{ v }}"></script>
 <script src="/static/js/motion.js?v={{ v }}"></script>
 <script src="/static/js/headcam.js?v={{ v }}"></script>
+<script src="/static/vendor/xterm/xterm.js?v={{ v }}"></script>
+<script src="/static/vendor/xterm/addon-fit.js?v={{ v }}"></script>
+<script src="/static/js/term.js?v={{ v }}"></script>
 {% endblock %}

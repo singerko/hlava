@@ -70,6 +70,24 @@ for u in pipewire.socket pipewire.service pipewire-pulse.socket pipewire-pulse.s
   fi
 done
 
+echo "== plocha pre admin (wayvnc na 127.0.0.1:5901, ovládanie wlrctl/wtype)"
+for pkg in wayvnc wlrctl wtype; do
+  dpkg -s "$pkg" >/dev/null 2>&1 || NEEDD="${NEEDD:-} $pkg"
+done
+if [ -n "${NEEDD:-}" ]; then
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends -o DPkg::Lock::Timeout=300 $NEEDD >/dev/null
+  echo "   nainštalované:$NEEDD"
+fi
+mkdir -p ~/.config/systemd/user
+if ! cmp -s deploy/hlava-wayvnc.service ~/.config/systemd/user/hlava-wayvnc.service; then
+  install -m 644 deploy/hlava-wayvnc.service ~/.config/systemd/user/hlava-wayvnc.service
+  systemctl --user daemon-reload
+  systemctl --user enable -q hlava-wayvnc
+  systemctl --user restart hlava-wayvnc || true
+fi
+systemctl --user start hlava-wayvnc 2>/dev/null || true
+echo "   hlava-wayvnc: $(systemctl --user is-active hlava-wayvnc 2>/dev/null)"
+
 echo "== systemd služby"
 changed=0
 for s in hlava-senses hlava-web; do

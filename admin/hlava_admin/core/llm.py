@@ -65,6 +65,13 @@ def is_external(base: str) -> bool:
     return not (ip.is_private or ip.is_loopback or ip.is_link_local)
 
 
+def looping(text: str, times: int = 4) -> bool:
+    """Model sa zacyklil: na konci textu sa to isté slovo (alebo 2–4 slová) opakuje `times`-krát za sebou
+    („čierny čierny čierny čierny…“). V bežnom texte sa to nestáva."""
+    w = text.split()[-4 * times * 2:]
+    return any(len(w) >= p * times and w[-p:] * times == w[-p * times:] for p in range(1, 5))
+
+
 async def stream_chat(base: str, model: str, messages: list[dict[str, Any]], max_tokens: int = 400,
                       temperature: float = 0.6, timeout: float = 120, key: str | None = None):
     """Priebežná odpoveď (SSE, stream=true): yield kúsky textu. Chyby ako LLMError."""
@@ -77,6 +84,7 @@ async def stream_chat(base: str, model: str, messages: list[dict[str, Any]], max
     if model:
         body["model"] = model
     t = httpx.Timeout(timeout, connect=5)
+    got = ""
     try:
         async with httpx.AsyncClient(timeout=t) as client:
             async with client.stream("POST", f"{base}/chat/completions", json=body,
@@ -97,6 +105,9 @@ async def stream_chat(base: str, model: str, messages: list[dict[str, Any]], max
                         continue
                     if delta.get("content"):
                         yield delta["content"]
+                        got = (got + delta["content"])[-400:]
+                        if looping(got):          # zacyklený model – ďalej by len míňal tokeny
+                            break
     except httpx.TimeoutException:
         raise LLMError("model neodpovedá (časový limit)") from None
     except (httpx.HTTPError, OSError) as e:

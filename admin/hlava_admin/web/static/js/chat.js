@@ -207,7 +207,8 @@
           const reload = () => (busy || input.value.trim()) ? setTimeout(reload, 2000) : location.reload();
           reload();
         }
-      } else if (m.t === "start") {
+      } else if (m.t === "start") {        // nová odpoveď: ⏰/🤖 z predchádzajúcej sa neprenášajú (napr. vety scenára)
+        pendingReminders = []; pendingMotion = "";
         if (cur) cur.body.classList.add("typing");
       } else if (m.t === "web" && cur) {
         status(cur, m.msg);
@@ -222,6 +223,7 @@
           cur.body.classList.remove("typing");
           if (!cur.body.textContent) cur.el.remove();
           else {
+            if (m.text) cur.body.textContent = m.text;    // server opravil zacyklený text
             if (m.stopped) cur.body.textContent += " …";
             outify(cur);
             meta(cur, { ...m, question: cur.question });
@@ -320,7 +322,7 @@
     ["naklon", '#motion input[data-axis="T"]'], ["sklon", '#motion input[data-axis="N"]'],
     ["vieck", '#motion input[data-axis="L"]'], ["zmurk", '#motion [data-cmd="B"]'],
     ["rozhliadni", '#motion [data-cmd="G"]'], ["ukazka", '#motion [data-cmd="A"]'], ["stred", '#motion [data-cmd="C"]'],
-    ["krk", "#mo-neck"],
+    ["krk", "#mo-neck"], ["terminal", "#term"], ["plocha", "#desk"], ["influencer", "#infl-toggle"],
   ];
   const fold = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   function findSpot(what) {
@@ -332,6 +334,7 @@
   function spotlight(el, ms) {                // farebný štvorec nad prvkom (pulzuje), sleduje ho pri posune
     const target = el.closest("label.switch, .dev, .mo-row") && el.type === "checkbox"
       ? el.closest("label.switch, .dev") : el.closest(".mo-row") || el;
+    if (!target.getClientRects().length) return;           // skrytý prvok (napr. pohyb v influencer režime)
     target.scrollIntoView({ behavior: "smooth", block: "nearest" });
     const box = document.createElement("div");
     box.className = "spot";
@@ -416,6 +419,14 @@
     } else if (m.t === "scenario_set") {
       const el = findSpot(m.what);
       if (el) setControl(el, m.value);
+    } else if (m.t === "scenario_mode") {
+      window.Influencer?.set(m.mode);
+    } else if (m.t === "scenario_term") {
+      window.Influencer?.show();
+    } else if (m.t === "scenario_view") {
+      m.view === "desk" ? window.Influencer?.desk() : window.Influencer?.show();
+    } else if (m.t === "scenario_point") {
+      window.Influencer?.point(m.x, m.y, m.ms);
     } else if (m.t === "scenario_new") {
       log.innerHTML = "";
     } else if (m.t === "scenario_camera") {

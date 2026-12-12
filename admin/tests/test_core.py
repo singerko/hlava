@@ -1129,3 +1129,152 @@ def test_scenario_show_and_set():
     assert scenario.split_inline(steps[3].arg)[1] == [("ukaz", "hlasitosť"), ("nastav", "hlasitosť 40")]
     with pytest.raises(scenario.ScenarioError, match="riadok 1"):
         scenario.parse("nastav: hlasitosť\n")
+
+
+def test_scenario_terminal_steps():
+    import pytest
+    from hlava_admin.core import scenario
+    steps = scenario.parse("režim: influencer\nterminál: ls -la ~\npíš: echo ahoj\nkláves: Ctrl+C\nkláves: q\n"
+                           "režim: normálny\n")
+    assert [(s.kind, s.arg) for s in steps] == [("mode", "influencer"), ("term", "ls -la ~"), ("type", "echo ahoj"),
+                                                ("key", "Ctrl+C"), ("key", "q"), ("mode", "normal")]
+    assert scenario.key_seq("ctrl+c") == "\x03" and scenario.key_seq("Enter") == "\r" and scenario.key_seq("hore") == "\x1b[A"
+    with pytest.raises(scenario.ScenarioError, match="kláves"):
+        scenario.parse("kláves: ctrl+alt+del\n")
+    with pytest.raises(scenario.ScenarioError, match="režim"):
+        scenario.parse("režim: tma\n")
+
+
+def test_terminal_pty(tmp_path):
+    import asyncio
+    from hlava_admin.web.terminal import Terminal
+
+    async def run():
+        t = Terminal()
+        t.ensure()
+        await t.settle(quiet=0.5, timeout=5)           # prihlasovací bash sa chvíľu štartuje
+        await t.type("echo hlava-$((20+22))", cps=500)
+        for _ in range(100):
+            if "hlava-42\r" in t.buf:
+                break
+            await asyncio.sleep(0.05)
+        t.close()
+        return t.buf
+    assert "hlava-42" in asyncio.run(run())
+
+
+def test_scenario_desktop_steps():
+    import pytest
+    from hlava_admin.core import scenario
+    steps = scenario.parse("plocha: spusti lxterminal\nplocha: klikni 400 300\nplocha: pravý klik 5, 6\n"
+                           "plocha: píš ahoj\nplocha: kláves ctrl+alt+t\nplocha: zobraz\n")
+    assert [scenario.desk_arg(s.arg) for s in steps] == [
+        ("run", "lxterminal"), ("click", (400, 300)), ("right", (5, 6)), ("type", "ahoj"),
+        ("key", "ctrl+alt+t"), ("show", "")]
+    assert scenario.wtype_args("alt+F4") == ["-M", "alt", "-k", "F4", "-m", "alt"]
+    with pytest.raises(scenario.ScenarioError, match="súradnice"):
+        scenario.parse("plocha: klikni tam\n")
+    with pytest.raises(scenario.ScenarioError, match="kláves"):
+        scenario.parse("plocha: kláves hyper+x\n")
+
+
+def test_eyes_only_move():
+    from hlava_admin.core import moves
+    a = moves.parse_simple("pozri očami doprava")
+    assert a == [{"typ": "oci", "smer": "vpravo", "miera": "normalne"}]
+    assert moves.to_commands(moves.parse_simple("pozri očami trochu doľava"), {}) == [("E -40", 0.8)]
+    assert moves.to_commands(a, {}) == [("E 85", 0.8)]
+    assert moves.to_commands(moves.parse_simple("pozri očami rovno"), {}) == [("E 0", 0.8)]
+
+
+def test_smileys_not_spoken():
+    from hlava_admin.core.chat import speakable
+    assert speakable("veľkého modelu :-)") == "veľkého modelu"
+    assert speakable("super ;) a :D hej") == "super a hej"
+    assert "10:30" in speakable("o 10:30 (cca)") or "desiatej" in speakable("o 10:30 (cca)")
+
+
+def test_inline_gestures_timed():
+    from hlava_admin.core import scenario
+    text, acts = scenario.split_inline_timed("Ahoj! [gesto: žmurkni] Volám sa Hlava a som tu. [ukáž: chat 2]")
+    assert text == "Ahoj! Volám sa Hlava a som tu."
+    assert [(k, a) for k, a, _ in acts] == [("gesto", "žmurkni"), ("ukaz", "chat 2")]
+    assert 0.1 < acts[0][2] < 0.3 and acts[1][2] == 1.0
+
+
+def test_drop_intro_live():
+    from hlava_admin.core.chat import drop_intro
+    q = "Aké je hlavné mesto Austrálie?"
+    full = "Som Hlava, animatronická robotická hlava. Hlavné mesto Austrálie je Canberra."
+    prev = ""
+    for i in range(1, len(full) + 1):            # pri streamovaní je výsledok vždy prefixom ďalšieho
+        v = drop_intro(full[:i], "Hlava", q)
+        assert v.startswith(prev)
+        prev = v
+    assert prev == "Hlavné mesto Austrálie je Canberra."
+    assert drop_intro("Ahoj! Som Hlava. Canberra.", "Hlava", q) == "Canberra."
+    assert drop_intro("Som Hlava, robotická hlava.", "Hlava", "Kto si?") == "Som Hlava, robotická hlava."
+    assert drop_intro("Som rada, že sa pýtaš.", "Hlava", q) == "Som rada, že sa pýtaš."
+    assert drop_intro("Som hlavný kuchár.", "Hlava", q) == "Som hlavný kuchár."
+    assert drop_intro("Ahoj! Ako sa máš?", "Hlava", "ahoj") == "Ahoj! Ako sa máš?"
+
+
+def test_say_as_notebook():
+    from hlava_admin.core.chat import speakable
+    assert speakable("z reproduktora notebooku.") == "z reproduktora notébuku."
+    assert speakable("Notebook je tu.") == "Notébuk je tu."
+    assert speakable("k OpenAI API, openai") == "k oupen ej áj ej pí áj, oupen ej áj"
+    assert speakable("o hackeroch, Hacker") == "o hekeroch, Heker"
+    assert speakable("v EduPage aj v Edupagei.") == "v edupejdž aj v edupejdži."
+
+
+def test_hmm_not_spoken_and_wait_reminder_step():
+    from hlava_admin.core.chat import speakable
+    from hlava_admin.core import scenario
+    assert speakable("Hmm. Tuším áno.") == "Tuším áno."
+    steps = scenario.parse("pauza: pripomienka\npauza: 2")
+    assert [(s.kind, s.arg) for s in steps] == [("pause", "pripomienka"), ("pause", "2.0")]
+
+
+def test_drop_greeting_without_greeting_question():
+    from hlava_admin.core.chat import drop_intro
+    q = "Aké je hlavné mesto Austrálie?"
+    full = "Ahoj! Hlavné mesto Austrálie je Canberra."
+    prev = ""
+    for i in range(1, len(full) + 1):
+        v = drop_intro(full[:i], "Hlava", q)
+        assert v.startswith(prev)
+        prev = v
+    assert prev == "Hlavné mesto Austrálie je Canberra."
+    assert drop_intro("Ahoj, hlavné mesto je Canberra.", "Hlava", q) == "Hlavné mesto je Canberra."
+    assert drop_intro("Ahoj! Ako sa máš?", "Hlava", "Ahoj") == "Ahoj! Ako sa máš?"
+    assert drop_intro("A potom Canberra.", "Hlava", q) == "A potom Canberra."
+    assert drop_intro("Čaj je dobrý.", "Hlava", "čo piješ?") == "Čaj je dobrý."
+
+
+def test_unprompted_head_lines_not_in_context():
+    from hlava_admin.core.chat import build_messages
+    h = [{"role": "user", "text": "Máme nové známky?"}, {"role": "assistant", "text": "Dnes žiadne."},
+         {"role": "assistant", "text": "Viem aj, koľko je hodín."}, {"role": "user", "text": "A počasie?"},
+         {"role": "assistant", "text": "Bude slnko."}]
+    msgs = build_messages("sys", h, "Ďakujem")
+    assert [m["content"] for m in msgs[1:3]] == ["Máme nové známky?", "Dnes žiadne."]
+    assert all("hodín" not in m["content"] for m in msgs)
+
+
+def test_recipe_items_without_example_brands():
+    from hlava_admin.core.guide import parse_steps
+    items, _ = parse_steps("Suroviny:\n- 6 stredných zemiakov (varný typ A, napr. Hera)\n- 2 cibule (nadrobno)\n"
+                           "Postup:\n1. Uvar zemiaky.\n2. Nakrájaj.")
+    assert items == ["6 stredných zemiakov", "2 cibule (nadrobno)"]
+
+
+def test_model_loop_detected_and_collapsed():
+    from hlava_admin.core.llm import looping
+    from hlava_admin.core.chat import collapse_repeats
+    assert looping("- mletý čierny čierny čierny čierny")
+    assert looping("a b c a b c a b c a b c")
+    assert not looping("- soľ podľa chuti\n- mletý čierny korenie")
+    assert not looping("Áno, áno, áno, presne tak.")
+    assert collapse_repeats("- mletý čierny čierny čierny čierny čierny\n- soľ") == "- mletý čierny\n- soľ"
+    assert collapse_repeats("veľmi veľmi dobré") == "veľmi veľmi dobré"

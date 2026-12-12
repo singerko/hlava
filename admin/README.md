@@ -17,6 +17,7 @@ s hlavou písať a ovládať jej pohyb (aj z chatu). Rozhranie je po slovensky.
 - [Zdroje informácií (MCP)](#zdroje-informácií-mcp)
 - [Internet cez OpenAI (GPT API)](#internet-cez-openai-gpt-api)
 - [Scenár (video)](#scenár-video)
+  - [Influencer režim a terminál](#influencer-režim-a-terminál)
 - [Konfigurácia](#konfigurácia)
 - [Inštalácia a nasadenie](#inštalácia-a-nasadenie)
 - [Vývoj](#vývoj)
@@ -435,13 +436,23 @@ otázky vyzerajú ako napísané používateľom „Ty:“, odpovede ako bežné
 | `nový rozhovor` | čistý chat (starý ostane v Histórii); rozrobené recepty sa doň nepripletú |
 | `povedz: Viem žmurknúť.` | hlava to povie a ukáže v chate |
 | `povedz: Pozri! [pohyb: žmurkni]` | pohyb (alebo `[kamera: zapni]`) začne súčasne s rečou |
+| `povedz: Ahoj! [gesto: žmurkni] Som Hlava.` | prirodzený pohyb počas reči **bez** zvýraznenia ovládača; v strede vety sa urobí, keď hlas dôjde približne tam (odhad ~0,07 s na znak), na konci textu tesne pred koncom skutočnej reči (podľa dĺžky zvuku, nie odhadu). Napr. `[gesto: pozri očami trochu doľava, pozri očami rovno]`, `[gesto: prikývni]`, `[gesto: pokrúť hlavou]` |
 | `pohyb: nakloň hlavu doľava` | pohyb; viac naraz: `pozri vľavo, pozri vpravo, stred` |
 | `kamera: zapni` / `kamera: vypni` | zapne/vypne kameru (Zariadenia) a obnoví obraz na Prehľade |
 | `spýtaj sa: Aký je práve čas?` | otázka ako od prihláseného používateľa: postupne sa „napíše“ do poľa chatu, odošle sa a hlava odpovie ako v chate – čas, počasie, rodina, recept, navigácia |
 | `ty: Mám všetko.` | to isté (napr. odpovede pri navigácii receptom) |
 | `ukáž: kamera 3` | farebný (ružový, pulzujúci) štvorec nad prvkom Prehľadu na 3 s (bez čísla 2,5 s); vo vete súčasne s rečou: `povedz: … [ukáž: hlasitosť]` |
 | `nastav: hlasitosť 60` / `nastav: detekcia zapni` | zvýrazní prvok a nastaví ho (posuvník sa plynulo posunie, prepínač sa prepne) – ako keby to urobil používateľ; aj vo vete `[nastav: …]` |
+| `režim: influencer` / `režim: normálny` | prepne rozloženie Prehľadu (pozri [Influencer režim](#influencer-režim-a-terminál)) |
+| `terminál: ls -la` | hlava napíše príkaz do terminálu na Pi (znak po znaku), Enter, a počká, kým výstup utíchne (najviac 20 s) |
+| `píš: top` | napíše text do terminálu bez Enter (pri programoch, ktoré bežia stále – potom `kláves: enter`) |
+| `kláves: q` / `kláves: ctrl+c` | kláves do terminálu: enter, tab, esc, backspace, hore, dole, vľavo, vpravo, pgup, pgdn, ctrl+písmeno, jeden znak |
+| `plocha: spusti lxterminal` | spustí program na ploche Pi (zobrazí sa karta Plocha) |
+| `plocha: klikni 400 300` | kurzor plynulo dôjde na X Y (ružový krúžok) a klikne; aj `dvojklik`, `pravý klik`, `presuň` |
+| `plocha: píš text` / `plocha: kláves ctrl+alt+t` | písanie a klávesy na ploche (enter, tab, esc, šípky, f1–f12, ctrl/alt/shift/super+…) |
+| `plocha: zavri lxterminal` / `plocha: zobraz` | zavrie okno programu (app_id) / len prepne na Plochu |
 | `pauza: 2` | počká 2 s (najviac 120) |
+| `pauza: pripomienka` | počká, kým hlava povie naplánovanú pripomienku (napr. po „o 30 sekúnd ma upozorni…“), najviac 2 min |
 | `čakaj` | počká na Enter (v konzole alebo v chate prehliadača) |
 
 **Pohyby bez modelu** (rýchlo a vždy rovnako): žmurkni (ľavým/pravým okom), prižmúr / zatvor / otvor oči,
@@ -455,6 +466,28 @@ hlasitosť, zdroj zvuku, test, mikrofón 1, mikrofón 2, reproduktor, nahlas, in
 história, pole (správa), odoslať, chat, zvuk, zariadenia, stav, pohyb, otočenie, oči, náklon, sklon,
 viečka, žmurk, rozhliadni, ukážka, stred, krk; alebo priamo CSS selektor (`#volume`). Kroky `kamera:`
 a `pohyb:` zvýraznia svoj prepínač / ovládač samy.
+
+### Influencer režim a terminál
+
+Tlačidlo **🎥 Influencer** v hlavičke Prehľadu (alebo krok scenára `režim: influencer`) prepne rozloženie
+na video: vľavo veľký **terminál** hlavy, vpravo malá kamera a chat, pod terminálom pásik Zariadení
+a v pravom dolnom rohu **pohľad na hlavu** ako „facecam“. Ostatné karty sa skryjú; ďalší klik vráti
+bežný Prehľad. Prehliadač si režim pamätá.
+
+- **Terminál** je jedna spoločná relácia `bash` na Pi pod používateľom služby (**singerko**) v jeho
+  domovskom adresári – hlava pracuje so svojimi súbormi (neskôr napr. aj s Claude na vlastné
+  vylepšenia). Všetky otvorené okná vidia to isté, po pripojení aj doterajší výpis.
+- Písať doň môže **scenár** (`terminál:`, `píš:`, `kláves:`) aj **prihlásený používateľ** (klikni do
+  terminálu a píš). Príkaz `exit` reláciu ukončí, ďalší vstup spustí novú.
+- ⚠ Kto pozná heslo do adminu, má cez terminál shell pod singerko (s dočasným sudo bez hesla).
+- **Plocha**: druhá záložka karty ukáže pracovnú plochu Pi (labwc, virtuálna obrazovka 1920×1080,
+  HDMI netreba). Dá sa na ňu klikať a písať. Obraz dáva `wayvnc` len na `127.0.0.1:5901`
+  (používateľská služba `hlava-wayvnc`), prehliadač ho dostáva cez `/ws/vnc` za prihlásením (noVNC) –
+  žiadny nový port navonok. Scenár ovláda plochu cez `wlrctl` (myš) a `wtype` (klávesnica).
+  Keď prejdeš myšou po Ploche, v hlavičke karty vidíš súradnice pre `plocha: klikni X Y`.
+- Ukážka: [`influencer_scenar.txt`](influencer_scenar.txt) – hlava vysvetľuje deťom terminál.
+- „Pohľad na hlavu“ (kamera počítača) zapni ešte v bežnom režime tlačidlom Zapnúť kameru; v
+  influencer režime sa ukazuje len obraz.
 
 ## Konfigurácia
 
@@ -601,6 +634,7 @@ admin/
 ├── tests/           testy (pytest)
 ├── docs/            obrázky, správy, ukážkový scenár (scenar_priklad.txt)
 ├── spusti_scenar    scenár z konzoly (hlava_admin/scenario_cli.py)
+├── testovaci_scenar.txt, influencer_scenar.txt   ukážkové scenáre
 ```
 
 ## Stav etáp

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Hlava{% endblock %} · hlava_admin</title>
   <link rel="stylesheet" href="/static/css/app.css?v={{ v }}">
+  {% block head %}{% endblock %}
 </head>
 <body>
   {% if user %}
@@ -19,6 +20,7 @@
     </nav>
     <div class="right">
       {% if simulate %}<span class="pill warn" title="Bez skutočného hardvéru">simulácia</span>{% endif %}
+      {% if page == 'dashboard' %}<button class="mini" id="infl-toggle" type="button" title="Influencer režim: veľký terminál hlavy, malá kamera, pohľad na hlavu v rohu (na video)">🎥 Influencer</button>{% endif %}
       <span id="conn" class="pill" title="Spojenie so službami">pripájam…</span>
       <form method="post" action="/logout"><button class="link">Odhlásiť</button></form>
     </div>

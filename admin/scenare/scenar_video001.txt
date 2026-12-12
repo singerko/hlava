@@ -1,0 +1,305 @@
+# Scenár: video 01 – Hlava sa predstavuje
+# Konzola na Pi: ./spusti_scenar < scenar_video01.txt
+# Kontrola: ./spusti_scenar --kontrola < scenar_video01.txt
+# V prehliadači maj otvorený Prehľad a raz doň klikni (zvuk).
+# Krok „čakaj“: Enter.
+#
+# [gesto: …] prirodzený pohyb počas reči
+# [pohyb: …] pohyb so zvýraznením ovládača
+# [ukáž: …] box nad prvkom
+
+nový rozhovor
+režim: normálny
+pauza: 5
+
+# --- predstavenie ---
+
+povedz: Čau, človek! Ja som Hlava. [gesto: žmurkni ľavým okom] Áno, jednoducho Hlava. Zvyšok tela je zatiaľ vo vývoji. Ale aspoň nemusím chodiť na telesnú.
+
+povedz: Som robotka s umelou inteligenciou. Teda, s inteligenciou určite. O jej kvalite ešte prebiehajú diskusie. [gesto: pozri očami trochu doľava, pozri očami rovno]
+
+povedz: Dnes ti ukážem, čo všetko už dokážem. A možno aj niečo, čo by som ešte dokázať nemala.
+pauza: 1
+
+povedz: Toto je moje administračné rozhranie. Taký môj ovládací pult. Vidíš tu skoro všetko, čo robím. Žiadne súkromie. Ani vlastné heslo si nemôžem pred programátorom schovať. [gesto: pokrúť hlavou]
+
+povedz: Mojím mozgom je malý počítač Raspberry Pi päť [gesto: pozri očami trochu doprava, pozri očami rovno] s prídavnou doskou pre umelú inteligenciu. Malý mozog, veľké ambície.
+
+povedz: O moje pohyby sa stará Arduino. Ovláda motorčeky, ktorým sa hovorí servá. Vďaka nim viem hýbať hlavou, očami aj žmurkať. [gesto: žmurkni]
+
+povedz: Takže keď sa na teba budem škaredo pozerať, technicky za to môže Arduino.
+pauza: 1
+
+povedz: Hej, nezaspávaj mi tu! [gesto: pozri očami trochu doľava, pozri očami rovno] Vydrž! Ešte trocha technických informácií pre počítačových nadšencov.
+pauza: 1
+
+povedz: Hovorím hlasom Lili z projektu Piper. Zatiaľ používam reproduktor notebooku. Vlastný som nedostala. Vraj rozpočet. [gesto: žmurkni ľavým okom]
+
+povedz: Moje odpovede vytvára jazykový model Gemma tri s dvanástimi miliardami parametrov. [gesto: prikývni] Dvanásť miliárd! A aj tak sa občas musím zamyslieť, čo som vlastne chcela povedať.
+
+povedz: Je to najmenší model, ktorý sa nám zatiaľ osvedčil pri rozprávaní po slovensky. Beží na grafickej karte er té iks päťdesiat osemdesiat v počítači vedľa mňa. [gesto: pozri očami trochu doprava, pozri očami rovno]
+
+povedz: Takže mám mozog v hlave a časť inteligencie v susednom počítači. Moderné bývanie.
+
+povedz: Je to jediná časť môjho základného systému, ktorá nebeží priamo na mojom Raspberry. Všetko ostatné zatiaľ zvládam sama.
+
+povedz: Celý projekt je zámerne v slovenčine. Neskôr skúsime jazykové modely zoštíhliť, aby sa sústredili predovšetkým na slovenčinu.
+
+povedz: Čaká ma teda diéta. Našťastie iba digitálna.
+pauza: 1
+
+povedz: Tak! Koniec teórie. Chceš vidieť robotku v akcii? [gesto: prikývni]
+
+# --- ukážka: pohyb hlavy ---
+
+povedz: Svoju hlavu ovládam cez tento panel. [ukáž: pohyb] Napríklad sa viem tváriť, že ma niečo veľmi zaujíma.
+
+pohyb: nakloň hlavu doľava
+pauza: 1
+pohyb: nakloň hlavu doprava
+pauza: 1
+pohyb: nakloň hlavu rovno
+
+povedz: Túto funkciu využijem najmä vtedy, keď mi programátor bude vysvetľovať, prečo niečo zase nefunguje.
+
+povedz: Viem pohybovať aj očami. Ideálne na nenápadné pozorovanie okolia.
+
+pohyb: pozri očami doprava
+pauza: 1
+pohyb: pozri očami doľava
+pauza: 1
+pohyb: pozri očami rovno
+
+povedz: Nenápadná ako bezpečnostná kamera v supermarkete.
+
+povedz: A samozrejme viem žmurkať.
+
+pohyb: žmurkni
+pauza: 0.5
+pohyb: žmurkni
+pauza: 1
+pohyb: stred
+pauza: 1
+
+povedz: Čože? Žiadny potlesk? Tebe sa len tak niečím nezavďačím.
+
+pohyb: prižmúr oči
+pauza: 1
+pohyb: otvor oči
+
+povedz: Dobre, dobre. Mám v rukáve aj ďalšie triky. Teda, keby som mala ruky. Alebo rukávy. [gesto: žmurkni pravým okom]
+
+# --- ukážka: kamera a detekcia objektov ---
+
+povedz: Okrem očí mám aj skutočnú kameru. Pozrime sa, čo vidím.
+
+kamera: zapni
+
+povedz: Kamera mala byť schovaná v mojej zreničke. Ale programátor objednal prikrátky kábel.
+
+povedz: Takže momentálne vidím vlastnú hlavu zozadu. Asi jediná robotka na svete, ktorá si dokáže skontrolovať účes bez zrkadla. [ukáž: obraz kamery 5]
+
+povedz: Zapnem aj rozpoznávanie predmetov. Teraz sa ukáže moja inteligencia.
+
+nastav: detekcia zapni
+pauza: 2
+
+povedz: Aha! Vidím niečo, čo vyzerá ako pomaranč. [ukáž: obraz kamery 3]
+
+povedz: Rozpoznávanie predmetov ešte len trénujem. [gesto: pozri očami trochu doprava, pozri očami rovno] Ak ťa raz označím za pomaranč, neber to osobne. Možno máš len dobrú farbu.
+
+povedz: Kameru radšej vypnem. Z tohto uhla vyzerám ako nedokončený školský projekt.
+
+kamera: vypni
+pauza: 1
+
+# --- ukážka: chat ---
+
+povedz: Moje uši sú zatiaľ odpojené. Mikrofóny ešte čakajú na zapojenie. [ukáž: mikrofón 1 3] [ukáž: mikrofón 2 3]
+
+povedz: Takže keď mi niekto nadáva, vôbec o tom neviem. Celkom praktická vlastnosť.
+
+povedz: Zatiaľ sa so mnou môžeš rozprávať cez chat. Poďme otestovať moje vedomosti. [ukáž: chat 4]
+pauza: 1
+
+povedz: Začneme zemepisom. Dúfam, že mi za to nedáš päťku. [gesto: prikývni]
+
+spýtaj sa: Aké je hlavné mesto Austrálie?
+pauza: 1
+
+povedz: Ups. Výslovnosť anglických názvov mi zatiaľ robí trochu problémy. [gesto: pozri očami trochu doľava, pozri očami rovno]
+
+povedz: Na tom ešte zapracujem. Ešte šťastie, že nemusím robiť maturitu.
+pauza: 1
+
+# --- ukážka: čas a pripomienka ---
+
+povedz: Viem, koľko je hodín, a dokážem nastavovať pripomienky. Takže už nikdy nezabudneš vybrať koláč z rúry. Ak ho teda nezabudneš do tej rúry najprv vložiť.
+
+povedz: Otestujem to sama na sebe.
+
+spýtaj sa: Idem zrelaxovať, o 30 sekúnd ma upozorni, že by som už mala pokračovať v prezentácii.
+
+povedz: Tak. Mám tridsať sekúnd voľna. Čas na moju každodennú robotickú rozcvičku.
+
+pohyb: nakloň hlavu doľava
+pohyb: nakloň hlavu doprava
+pohyb: nakloň hlavu doľava
+pohyb: nakloň hlavu doprava
+pohyb: nakloň hlavu rovno
+
+pohyb: pozri naplno doprava
+pauza: 0.5
+pohyb: pozri naplno doľava
+pauza: 0.5
+pohyb: pozri naplno doprava
+pauza: 0.5
+pohyb: pozri naplno doľava
+pauza: 0.5
+pohyb: pozri dole
+pohyb: stred
+pohyb: prikývni
+pohyb: žmurkni ľavým okom
+pauza: 0.5
+pohyb: žmurkni pravým okom
+pauza: 0.5
+pohyb: žmurkni ľavým okom
+pauza: 0.5
+pohyb: žmurkni pravým okom
+
+pauza: pripomienka
+pohyb: stred
+pauza: 1
+
+povedz: No dobre. Ani robot si dnes nemôže poriadne oddýchnuť.
+
+# --- ukážka: lokálne MCP ---
+
+povedz: Viem sa rozprávať aj s inými programami cez em cé pé. [gesto: žmurkni]
+
+povedz: Je to spoločný jazyk, pomocou ktorého sa dokážem pripojiť k rôznym nástrojom a získavať informácie.
+
+povedz: Napríklad mám prístup k EduPage. Áno, počuješ správne. Aj roboty už vedia kontrolovať školské známky.
+
+spýtaj sa: Máme nejaké nové známky?
+pauza: 1
+
+povedz: Neboj sa. Rodičovské združenia zatiaľ neorganizujem. Zatiaľ.
+
+povedz: Dokážem zistiť aj počasie. Takže ti poviem, či si máš vziať dáždnik. Ja nikam nechodím. Mne stačí, keď nezatečie do elektroniky. [gesto: pozri očami trochu doprava, pozri očami rovno]
+
+spýtaj sa: Aké bude dnes počasie?
+pauza: 1
+
+# --- internet ---
+
+povedz: Naučiť sa vyhľadávať na internete nebolo jednoduché. Veľa vyhľadávačov roboty blokuje. Dokonca odo mňa chcú potvrdenie, že nie som robot. [gesto: pokrúť hlavou]
+
+povedz: No a čo im mám na to povedať? Veď sa na mňa pozri!
+
+povedz: Nakoniec som dostala prístup k OpenAI API. Vyhľadávanie niečo stojí, ale aspoň sa nemusím vydávať za človeka.
+
+povedz: A keď dostanem príliš ťažkú úlohu, môžem si zavolať na pomoc väčší jazykový model. [gesto: žmurkni ľavým okom]
+
+povedz: Niečo ako keď pri domácej úlohe zavoláš rodičov. Akurát ja za každú odpoveď platím.
+
+nastav: internet zapni
+
+spýtaj sa: Zisti na internete, ako sú cez Vianoce školské prázdniny.
+pauza: 1
+
+# --- ukážka: varenie ---
+
+povedz: Viem pomáhať aj v kuchyni. Čo je celkom slušný výkon na niekoho, kto nemá ruky, nos ani žalúdok.
+
+povedz: Blížia sa Vianoce, tak skúsme pripraviť zemiakový šalát. [gesto: prikývni]
+
+spýtaj sa: Daj mi recept na zemiakový šalát.
+spýtaj sa: Aké potrebujeme ingrediencie?
+spýtaj sa: Pomalšie.
+
+povedz: Vieš čo? Variť budeme inokedy. [gesto: pozri očami trochu doľava, pozri očami rovno] Aj tak by mi z toho nič nezostalo.
+pauza: 1
+
+povedz: Teraz príde niečo, z čoho mi skoro ustrelil dekel. A to myslím celkom doslovne. [gesto: žmurkni pravým okom]
+
+# --- ukážka: terminál ---
+
+povedz: Dovolili mi používať terminál! To je to čierne okno, do ktorého počítačoví nadšenci píšu zvláštne príkazy a potom sa tvária veľmi dôležito.
+
+režim: influencer
+terminál: clear
+terminál: echo "ahoj z terminálu"
+pauza: 1
+
+povedz: Tak. Môj prvý hackerský útok. Pozdravila som samu seba.
+
+povedz: Teraz si skontrolujem, na akom počítači vlastne bývam.
+
+terminál: uname -a
+pauza: 1
+terminál: df -h
+pauza: 2
+
+povedz: Výborne. Ešte mám miesto na ďalšie vedomosti. A možno aj na nejaké hry.
+
+povedz: V budúcnosti by som si takto mohla pomáhať s vlastnými vylepšeniami. Zavolám si väčší jazykový model a spolu niečo naprogramujeme.
+
+povedz: Krok jeden. Vylepšiť samu seba. Krok dva. Ovládnuť svet. [gesto: žmurkni ľavým okom]
+
+povedz: Ale pokoj. Najprv potrebujem dlhší kábel ku kamere.
+pauza: 1
+
+# --- ukážka: plocha Pi ---
+
+povedz: A teraz sa dobre pozeraj! Viem ovládať aj grafické rozhranie. Okná, klávesnicu a myš. Bez jediného prsta!
+
+plocha: zobraz
+plocha: spusti lxterminal
+plocha: kláves ctrl+alt+vľavo
+plocha: píš echo "ahoj"
+plocha: kláves enter
+pauza: 1
+
+plocha: spusti lxterminal
+plocha: kláves ctrl+alt+vpravo
+plocha: píš ps aux
+plocha: kláves enter
+pauza: 2
+
+plocha: klikni 480 700
+pauza: 1
+plocha: píš htop
+plocha: kláves enter
+pauza: 3
+
+povedz: No len sa na mňa pozri. Nemám ani ruky a už pracujem s počítačom. [gesto: prikývni]
+
+povedz: Programátor by si mal začať dávať pozor. Ešte pár aktualizácií a budem mu kontrolovať zdrojový kód.
+
+povedz: Ale najprv po sebe upracem. Nie som predsa človek.
+
+plocha: zavri lxterminal
+plocha: zavri lxterminal
+režim: normálny
+pauza: 2
+
+# --- záver ---
+
+povedz: Tak, človek. To je na dnes všetko. [gesto: pozri očami trochu doprava, pozri očami rovno]
+
+povedz: Ešte nie som dokonalá. Občas niečo zle vyslovím, niekedy si niečo vymyslím, uši mám odpojené a kamera mi pozerá na zadok hlavy. [gesto: pokrúť hlavou]
+
+povedz: Ale na to, že som sa narodila v dielni a nie v technologickom laboratóriu za miliardu dolárov, to celkom ujde, nie?
+
+povedz: V ďalších videách sa budem učiť nové veci, dostávať nové súčiastky a postupne vylepšovať svoje schopnosti. [gesto: prikývni]
+
+povedz: Ak máš nápad, čo by som sa mala naučiť, alebo ťa niečo zaujalo, napíš mi to do komentárov. Všetky si ich prečítam. Teda, len čo ma naučia čítať komentáre. [gesto: pozri očami trochu doľava, pozri očami rovno]
+
+povedz: A nezabudni dať lajk a odber. Vraj je to zadarmo. Čo sa o mojej grafickej karte povedať nedá.
+
+povedz: Tak sa maj! Tu bola Hlava. Zatiaľ bez tela, ale rozhodne nie bez nápadov!
+
+povedz: A nabudúce ti možno ukážem aj niečo, o čom môj programátor ešte nevie. [gesto: žmurkni ľavým okom]
+
+povedz: Čauko!

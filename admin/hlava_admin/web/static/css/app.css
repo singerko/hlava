@@ -341,3 +341,42 @@ body.offline main .card:not(.status):not(.headcam) :is(button, input, select, te
   animation: spot-pulse .9s ease-in-out infinite alternate; transition: opacity .35s; }
 .spot.out { opacity: 0; }
 @keyframes spot-pulse { from { transform: scale(1); } to { transform: scale(1.06); } }
+
+/* ---------- terminál hlavy a influencer režim (🎥) ---------- */
+.term { display: none; }
+.term-box { background: #0b0f14; border-radius: 8px; padding: 6px; min-height: 0; overflow: hidden; }
+.term-box .xterm { height: 100%; }
+#infl-toggle.on { background: #ff2d75; color: #fff; border-color: #ff2d75; }
+/* Terminál na mieste kamery (veľký vľavo), vpravo malá kamera a chat, pod terminálom zariadenia,
+   v pravom dolnom rohu pohľad na hlavu ako „facecam“ influencera. Ostatné karty sa skryjú. */
+html.influencer main { padding: 10px 12px; }
+html.influencer .grid { display: grid; height: calc(100vh - 52px - 20px); gap: 10px;
+  grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "term chat" "term headcam"; }
+html.influencer .col, html.influencer .cams, html.influencer .row2 { display: contents; }
+html.influencer .card { grid-area: auto; min-width: 0; min-height: 0; }
+html.influencer .term { display: flex; flex-direction: column; grid-area: term; padding: 8px 10px; }
+html.influencer .term > .card-head { margin-bottom: 6px; }
+html.influencer .term-box, html.influencer .desk-box { flex: 1; }
+/* vpravo úzky stĺpec: chat menším písmom, pod ním pohľad na hlavu na výšku (ako v bežnom režime, len menší) */
+html.influencer .chat { grid-area: chat; display: flex; flex-direction: column; padding: 8px 10px; font-size: 12.5px; }
+html.influencer .chat .card-head { flex-wrap: wrap; gap: 4px 8px; }
+html.influencer .chat .card-head h2 { font-size: 13px; }
+html.influencer .chat :is(label, button, a) { font-size: 11.5px; }
+html.influencer .chat-log { flex: 1; height: auto; min-height: 0; gap: 4px; }
+html.influencer .chat :is(textarea, input[type="text"]) { font-size: 12.5px; }
+html.influencer .headcam { grid-area: headcam; padding: 6px; }
+html.influencer .headcam .card-head, html.influencer .headcam .headcam-empty { display: none; }
+html.influencer .headcam .headcam-box { aspect-ratio: 3 / 4; max-height: 46vh; border-radius: 10px; }
+html.influencer .headcam .headcam-box video { object-fit: cover; }
+html.influencer :is(.camera, .devices, .scene, .audio, .status, .motion) { display: none; }
+html.influencer .chat-input button { padding: 6px 10px; font-size: 12.5px; }
+.term-box[hidden], .desk-box[hidden] { display: none !important; }
+.desk-box { position: relative; background: #0b0f14; border-radius: 8px; overflow: hidden; min-height: 0; }
+.desk-msg { position: absolute; inset: 0; display: grid; place-items: center; }
+.desk-msg[hidden] { display: none; }
+.tabs { display: flex; gap: 4px; }
+.tabs .tab { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 6px; padding: 3px 12px;
+  font-weight: 600; cursor: pointer; }
+.tabs .tab.on { background: var(--panel-2); color: var(--text); border-color: var(--accent); }
+.desk-dot { width: 56px; height: 56px; border-radius: 50%; position: fixed; pointer-events: none; z-index: 60; }

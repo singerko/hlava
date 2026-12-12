@@ -81,7 +81,8 @@ def parse_steps(text: str) -> tuple[list[str], list[str]]:
             continue
         m = _ITEM.match(line)
         if m and section == "items":
-            items.append(_clean(m.group(1)))
+            # „(varný typ A, napr. Hera)“ – príklady v zátvorke model rád vymyslí (Hera je maslo), nečítaj ich
+            items.append(re.sub(r"\s*\([^)]*\bnapr\b[^)]*\)", "", _clean(m.group(1))))
     return items, steps
 
 

@@ -29,6 +29,8 @@ from ..core import config, llm
 from ..core.auth import hash_password, session_secret, verify_password
 from ..core.db import DB
 from .senses_client import SensesClient
+from . import desktop as deskmod
+from .terminal import Terminal
 from .settings_schema import SettingError, validate
 
 log = logging.getLogger("hlava.web")
@@ -39,6 +41,8 @@ config.ensure_data_dir()
 db = DB()
 senses = SensesClient()
 toolhub = toolsmod.Hub()          # MCP zdroje informácií (počasie, …)
+term = Terminal()                 # terminál hlavy (influencer režim), bash pod používateľom služby
+desk = deskmod.Desktop()          # plocha Pi (wayvnc + wlrctl/wtype)
 templates = Jinja2Templates(directory=HERE / "templates")
 # verzia v adresách /static/…?v= – po nasadení prehliadač načíta nové CSS/JS, nie staré z cache
 templates.env.globals["v"] = str(int(max(f.stat().st_mtime for f in (HERE / "static").rglob("*") if f.is_file())))
@@ -54,6 +58,7 @@ async def lifespan(app: FastAPI):
     _bg(toolhub.start(db.get_settings()["tools"]))   # MCP servery naštartujú hneď so službou
     yield
     await toolhub.close()
+    term.close()
     await senses.close()
 
 
@@ -1240,6 +1245,7 @@ async def _answer(ws: WebSocket, question: str, speak: bool = False, voice_outpu
                 first_ms = round((asyncio.get_running_loop().time() - t0) * 1000)
             parts.append(tok)
             vis = chatmod.visible_text("".join(parts))        # značky <pripomienka> sa neukazujú
+            vis = chatmod.drop_intro(vis, st["head_name"], question)   # „Som Hlava, …“ bez otázky na meno
             if vis.startswith(sent) and len(vis) > len(sent):
                 delta, sent = vis[len(sent):], vis
                 await ws.send_json({"t": "token", "text": delta})
@@ -1249,6 +1255,7 @@ async def _answer(ws: WebSocket, question: str, speak: bool = False, voice_outpu
                     else:
                         speaker.feed(delta)
         clean, reminders = chatmod.extract_reminders("".join(parts))
+        clean = chatmod.drop_intro(clean, st["head_name"], question) or clean
         if clean.startswith(sent.strip()) and len(clean) > len(sent.strip()):   # zadržaný koniec („3 < 5“)
             rest = clean[len(sent.strip()):]
             await ws.send_json({"t": "token", "text": rest})
@@ -1297,6 +1304,9 @@ async def _answer(ws: WebSocket, question: str, speak: bool = False, voice_outpu
     finally:
         await senses.scene_pause(0)
     raw = "".join(parts).strip()
+    raw = chatmod.drop_intro(raw, st["head_name"], question) or raw
+    looped = chatmod.collapse_repeats(raw) != raw
+    raw = chatmod.collapse_repeats(raw)   # zacyklenie („čierny čierny…“) sa do histórie neuloží
     text = chatmod.extract_reminders(raw)[0].strip()
     if reminders_ok is False:                 # zahodená pripomienka – neukladaj ani značku
         raw = text
@@ -1308,7 +1318,8 @@ async def _answer(ws: WebSocket, question: str, speak: bool = False, voice_outpu
                              external, ms, sources=sources)
         with contextlib.suppress(Exception):   # prehliadač mohol medzitým odísť
             await ws.send_json({"t": "done", "id": mid, "model": model or src.get("name"), "external": external,
-                                "ms": ms, "first_ms": first_ms, "stopped": stopped, "sources": sources})
+                                "ms": ms, "first_ms": first_ms, "stopped": stopped, "sources": sources,
+                                **({"text": text} if looped else {})})   # prehliadač nahradí zacyklený text
     elif stopped:
         with contextlib.suppress(Exception):
             await ws.send_json({"t": "done", "id": None, "stopped": True, "ms": ms})
@@ -1382,7 +1393,7 @@ async def _scenario_move(text: str, st: dict[str, Any], ws: Any = None) -> str:
 
 _MOVE_SPOTS = {"zmurkni": "žmurk", "naklon": "náklon", "pozri": "otočenie", "prikyvni": "sklon",
                "pokrut": "otočenie", "vieka": "viečka", "stred": "stred", "rozhliadni": "rozhliadni",
-               "ukazka": "ukážka"}
+               "ukazka": "ukážka", "oci": "oči"}
 
 
 async def _show(ws: Any, what: str, sec: float) -> None:
@@ -1411,7 +1422,11 @@ async def _scenario_set(ws: Any, arg: str) -> str:
     return ""
 
 
-async def _scenario_action(ws: Any, kind: str, arg: str, st: dict[str, Any]) -> str:
+async def _scenario_action(ws: Any, kind: str, arg: str, st: dict[str, Any], delay: float = 0.0) -> str:
+    if delay:
+        await asyncio.sleep(delay)
+    if kind == "gesto":                  # prirodzený pohyb počas reči – bez zvýraznenia ovládača
+        return await _scenario_move(arg, st)
     if kind == "kamera":
         v = scenariomod._f(arg)
         return await _scenario_camera(ws, not re.search(r"vypn|zastav|off|nie", v))
@@ -1474,6 +1489,40 @@ async def _stop_scenario() -> None:
     _SCN["task"] = None
 
 
+async def _scenario_desk(ws: Any, arg: str) -> str:
+    """Krok „plocha: …“ – prehliadač prepne na plochu, ukáže miesto kliknutia, hlava ovláda myš/klávesnicu."""
+    act, val = scenariomod.desk_arg(arg)
+    await ws.send_json({"t": "scenario_view", "view": "desk"})
+    if not deskmod.available():
+        return "plocha nebeží (grafické sedenie Pi)"
+    try:
+        if act == "show":
+            await asyncio.sleep(0.8)
+        elif act == "run":
+            desk.launch(val)
+            await asyncio.sleep(2.5)                     # kým sa okno otvorí
+        elif act in ("click", "double", "right", "move"):
+            x, y = val
+            await ws.send_json({"t": "scenario_point", "x": x, "y": y, "ms": 1600})
+            await desk.move(x, y)
+            if act != "move":
+                await asyncio.sleep(0.25)
+                await desk.click("right" if act == "right" else "left", double=act == "double")
+            await asyncio.sleep(0.6)
+        elif act == "type":
+            await desk.type(val)
+            await asyncio.sleep(0.4)
+        elif act == "key":
+            await desk.key(val)
+            await asyncio.sleep(0.6)
+        elif act == "close":
+            await desk.close(val)
+            await asyncio.sleep(0.6)
+    except (OSError, RuntimeError, ValueError) as e:
+        return f"plocha: {e}"[:200]
+    return ""
+
+
 async def _run_scenario(ws: Any, steps: list[scenariomod.Step], next_evt: asyncio.Event,
                         voice: str | None = None) -> None:
     st = db.get_settings()
@@ -1491,8 +1540,15 @@ async def _run_scenario(ws: Any, steps: list[scenariomod.Step], next_evt: asynci
                 _FRESH[conv] = time.time()   # video začína načisto – rozrobené recepty sa nepripletú
                 await ws.send_json({"t": "scenario_new"})
             elif step.kind == "say":
-                text, acts = scenariomod.split_inline(step.arg)
-                side = [asyncio.create_task(_scenario_action(ws, k, a, st)) for k, a in acts]
+                text, acts = scenariomod.split_inline_timed(step.arg)
+                est = len(text) * 0.07 if db.get_devices()["speaker"]["enabled"] else 0.0   # ~ dĺžka reči v s
+                # akcia v strede vety -> keď tam hlas dôjde; na konci: gesto ku koncu vety, ostatné (box,
+                # kamera, nastav) hneď na začiatku, aby sprevádzali celú vetu
+                # gesto na konci vety ide až podľa skutočnej reči (odhad z dĺžky textu býval priskoro)
+                tail = [(k, a) for k, a, f in acts if k == "gesto" and f >= 1.0]
+                side = [asyncio.create_task(_scenario_action(
+                            ws, k, a, st, delay=0.4 + f * est if f < 1.0 else 0.0))
+                        for k, a, f in acts if not (k == "gesto" and f >= 1.0)]
                 await ws.send_json({"t": "scenario_say"})
                 # v chate ako bežná odpoveď hlavy (nič neprezrádza, že ide o scenár)
                 src_name = st["llm_sources"].get(st["llm_source"], {}).get("name") or st["llm_source"]
@@ -1514,10 +1570,30 @@ async def _run_scenario(ws: Any, steps: list[scenariomod.Step], next_evt: asynci
                     speech.cancel()
                     raise
                 await ws.send_json({"t": "speech_done"})
+                if tail:     # tesne pred koncom poslednej vety (prehliadač už nahlásil dĺžky všetkých viet)
+                    await asyncio.sleep(0.2)
+                    while (left := _PLAY_UNTIL.get(id(ws), 0.0) - time.monotonic()) > 0.25:
+                        await asyncio.sleep(min(left - 0.25, 0.5))
+                    side += [asyncio.create_task(_scenario_action(ws, k, a, st)) for k, a in tail]
                 await _wait_speech(ws, spoke, text)
                 warn = "; ".join(e for e in await asyncio.gather(*side) if e)
             elif step.kind == "move":
                 warn = await _scenario_move(step.arg, st, ws)
+            elif step.kind == "mode":
+                await ws.send_json({"t": "scenario_mode", "mode": step.arg})
+                await asyncio.sleep(0.8)
+            elif step.kind == "term":
+                await ws.send_json({"t": "scenario_term"})        # prehliadač zobrazí terminál, ak je skrytý
+                await term.type(step.arg)
+                await term.settle()
+            elif step.kind == "type":
+                await ws.send_json({"t": "scenario_term"})
+                await term.type(step.arg, enter=False)
+            elif step.kind == "key":
+                term.write(scenariomod.key_seq(step.arg) or "")
+                await term.settle(quiet=0.8, timeout=5)
+            elif step.kind == "desk":
+                warn = await _scenario_desk(ws, step.arg)
             elif step.kind == "show":
                 what, sec = scenariomod.show_arg(step.arg)
                 await _show(ws, what, sec)
@@ -1534,6 +1610,18 @@ async def _run_scenario(ws: Any, steps: list[scenariomod.Step], next_evt: asynci
                 await _answer(ws, step.arg, True, st["voice_output"])
                 await _wait_speech(ws, db.get_devices()["speaker"]["enabled"],
                                    (db.messages(db.current_conversation(), limit=1) or [{"text": ""}])[-1]["text"])
+                await asyncio.sleep(1.0)          # sekunda ticha po odpovedi, potom ďalší krok
+            elif step.kind == "pause" and step.arg == "pripomienka":
+                pending = list(_REMINDERS.values())     # čaká, kým hlava pripomienku povie (najviac 2 min)
+                if pending:
+                    await asyncio.wait(pending, timeout=scenariomod.MAX_PAUSE)
+                    await asyncio.sleep(0.2)
+                    while (left := max(_PLAY_UNTIL.get(id(ws), 0.0), _PLAY_UNTIL.get(id(None), 0.0))
+                           - time.monotonic()) > 0:
+                        await asyncio.sleep(min(left, 0.5))
+                    await asyncio.sleep(0.8)
+                else:
+                    warn = "žiadna pripomienka nečaká"
             elif step.kind == "pause":
                 await asyncio.sleep(float(step.arg))
             elif step.kind == "wait":
@@ -1604,6 +1692,80 @@ async def ws_chat(ws: WebSocket):
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await task
+
+
+@app.websocket("/ws/vnc")
+async def ws_vnc(ws: WebSocket):
+    """Plocha Pi pre noVNC: WebSocket <-> wayvnc na 127.0.0.1:5901 (len pre prihláseného)."""
+    if not ws.session.get("user") or not _same_origin(ws.headers, ws.headers.get("host")):
+        await ws.close(code=4401)
+        return
+    sub = "binary" if "binary" in ws.scope.get("subprotocols", []) else None
+    try:
+        reader, writer = await asyncio.open_connection(*deskmod.VNC)
+    except OSError:
+        await ws.accept(subprotocol=sub)
+        await ws.close(code=4503, reason="plocha nebeží")
+        return
+    await ws.accept(subprotocol=sub)
+
+    async def down() -> None:
+        while data := await reader.read(65536):
+            await ws.send_bytes(data)
+
+    task = asyncio.create_task(down())
+    try:
+        while True:
+            msg = await ws.receive()
+            if msg["type"] == "websocket.disconnect":
+                break
+            if msg.get("bytes"):
+                writer.write(msg["bytes"])
+                await writer.drain()
+            if task.done():
+                break
+    except (WebSocketDisconnect, ConnectionError, RuntimeError):
+        pass
+    finally:
+        task.cancel()
+        writer.close()
+        with contextlib.suppress(Exception):
+            await ws.close()
+
+
+@app.websocket("/ws/term")
+async def ws_term(ws: WebSocket):
+    """Terminál hlavy: výstup PTY do xterm.js, vstup z klávesnice prihláseného používateľa."""
+    if not ws.session.get("user") or not _same_origin(ws.headers, ws.headers.get("host")):
+        await ws.close(code=4401)
+        return
+    await ws.accept()
+    term.ensure()
+    q = term.subscribe()
+    await ws.send_json({"t": "out", "d": term.buf})
+
+    async def pump() -> None:
+        while True:
+            chunk = await q.get()
+            while not q.empty() and len(chunk) < 65536:     # zlúč, čo sa nazbieralo
+                chunk += q.get_nowait()
+            await ws.send_json({"t": "out", "d": chunk})
+
+    sender = asyncio.create_task(pump())
+    try:
+        while True:
+            msg = await ws.receive_json()
+            kind = msg.get("t") if isinstance(msg, dict) else None
+            if kind == "in" and isinstance(msg.get("d"), str):
+                term.write(msg["d"][:4096])
+            elif kind == "resize":
+                with contextlib.suppress(TypeError, ValueError):
+                    term.resize(msg.get("cols"), msg.get("rows"))
+    except (WebSocketDisconnect, ValueError):
+        pass
+    finally:
+        sender.cancel()
+        term.unsubscribe(q)
 
 
 # ---------- WebSocket pre prehliadač ----------

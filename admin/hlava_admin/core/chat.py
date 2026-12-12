@@ -60,6 +60,59 @@ def asks_visual(question: str) -> bool:
     return bool(_ASKS_VISUAL.search(question))
 
 
+_INTRO_OPENERS = ("som ", "volám sa ", "ja som ", "moje meno je ")
+_GREETING = re.compile(r"^ahoj[!,.]?\s*", re.I)
+_HELLO = re.compile(r"^(?:ahojte|ahoj|čaute|čau)\b[!,.]*\s*", re.I)
+_GREETS = re.compile(r"\b(ahoj\w*|čau\w*|cau\w*|dobr[ýy]\s+(deň|den|ráno|rano|večer|vecer)|zdrav[íi]m|servus|nazdar)\b", re.I)
+
+
+def drop_intro(text: str, head_name: str, question: str) -> str:
+    """Živá odpoveď: úvodné „(Ahoj!) Som Hlava, animatronická hlava.“ zahodí, keď sa nikto nepýtal, kto je.
+    Funguje aj na rozpísanom texte pri streamovaní: kým nie je jasné, či ide o predstavenie, vráti ""
+    (výsledok je pre rastúci text stále prefixom ďalšieho – tokeny aj reč tak môžu ísť priebežne)."""
+    if _ASKS_NAME.search(question):
+        return text
+    s = text.lstrip()
+    if not _GREETS.search(question):                      # na otázku bez pozdravu nezačínaj „Ahoj!“
+        low = s.lower()
+        if any(w.startswith(low) for w in ("ahoj", "čau")):
+            return ""                                     # ešte nevieme, či je to pozdrav – počkaj
+        if g := _HELLO.match(s):
+            if g.end() == len(s) and not s[-1:].isspace():
+                return ""                                 # „Ahoj“ / „Ahoj!“ – môže pokračovať „-te“, „ ,“…
+            s = s[g.end():]
+            if not s:
+                return ""
+            s = s[:1].upper() + s[1:]
+            text = s
+    if not head_name:
+        return text
+    g = _GREETING.match(s)
+    head = s[g.end():] if g else s
+    names = [o + head_name.lower() for o in _INTRO_OPENERS]
+    low = head.lower()
+    end = re.search(r"[.!?](\s|$)", head)
+    if end is None:                                       # prvá veta ešte nie je celá
+        if any(n.startswith(low) or low.startswith(n) for n in names) or (not g and "ahoj".startswith(low)):
+            return ""                                     # môže to byť predstavenie – počkaj
+        return text
+    first = low[:end.start()]
+    if not any(first == n or (first.startswith(n) and not first[len(n)].isalnum()) for n in names):
+        return text
+    rest = head[end.end():].lstrip()
+    if not rest:
+        return ""        # zatiaľ len „Som Hlava.“ – počkaj na ďalšiu vetu (koniec rieši volajúci: `or text`)
+    return rest[:1].upper() + rest[1:]
+
+
+_REPEAT = re.compile(r"(?<!\S)(\S+(?:[ \t]+\S+){0,3}?)(?:[ \t]+\1(?!\S)){2,}")
+
+
+def collapse_repeats(text: str) -> str:
+    """„čierny čierny čierny čierny“ (zacyklený model) -> „čierny“; to isté pre 2–4 slová."""
+    return _REPEAT.sub(r"\1", text)
+
+
 def strip_camera(answer: str) -> str:
     """Z odpovede na nevizuálnu otázku vyhoď vety o kamere (inak ich model v ďalších odpovediach kopíruje)."""
     out = _CAMERA_EXCUSE.sub("", answer).strip()
@@ -166,7 +219,11 @@ def build_messages(system_prompt: str, history: list[dict[str, Any]], question: 
                 continue
             if not asks_visual(last_q):
                 text = strip_camera(text) or text
-        if msgs[-1]["role"] == m["role"]:       # dve rovnaké role za sebou (napr. bez odpovede) spoj
+        if msgs[-1]["role"] == m["role"] == "assistant":
+            # ďalšie vety hlavy bez otázky (scenár „povedz:“, pripomienka) do kontextu nedávaj – po spojení
+            # s odpoveďou by model napodoboval, že ku každej odpovedi pridá niečo navyše
+            continue
+        if msgs[-1]["role"] == m["role"]:       # dve otázky za sebou (napr. bez odpovede) spoj
             msgs[-1]["content"] += "\n" + text
         else:
             msgs.append({"role": m["role"], "content": text})
@@ -184,7 +241,8 @@ def build_messages(system_prompt: str, history: list[dict[str, Any]], question: 
 # ---------- reč: delenie odpovede na vety (hlava hovorí od prvej celej vety) ----------
 # koniec vety: za ním medzera a veľké písmeno/číslo, alebo koniec textu („14. decembra“ nie je koniec vety)
 _SENT = re.compile(r"(.+?[.!?…]+[\"“”»)]*)(?=\s+[^\sa-záäčďéíĺľňóôŕšťúýžà-ÿ]|$)", re.S)
-_NOSPEAK = re.compile(r"[*_#`~>|\[\]]|[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F]")
+_NOSPEAK = re.compile(r"(?<!\S)[:;8xX]-?[)(DPp/]+(?!\S)|"            # smajlíky :-) ;) :D
+                      r"[*_#`~>|\[\]]|[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F]")
 
 
 def take_sentences(buf: str, final: bool = False) -> tuple[list[str], str]:
@@ -243,9 +301,21 @@ def say_dates(text: str) -> str:
                           else m.group(0), text)
 
 
+# výslovnosť len pre reč (text v chate ostáva): Piper/espeak by inak mäkčil („noťebuk“)
+_SAY_AS = [(re.compile(r"\b([Nn])oteboo?k", re.U), r"\1otébuk"),
+           (re.compile(r"\bEdu\s?-?Page(?=\w*)", re.I | re.U), "edupejdž"),
+           (re.compile(r"\b([Hh])acker", re.U), r"\1eker"),
+           (re.compile(r"\bOpen\s?AI\b", re.I | re.U), "oupen ej áj"),
+           (re.compile(r"\bAPI\b", re.U), "ej pí áj"),
+           (re.compile(r"\b[Hh]m+\b[.,!?…]*\s*", re.U), "")]      # „Hmm.“ Lili nevie vysloviť – vynechá
+
+
 def speakable(text: str) -> str:
-    """Text pre TTS: bez markdownu a emoji, dátumy slovami."""
-    return " ".join(say_dates(_NOSPEAK.sub(" ", text)).split())
+    """Text pre TTS: bez markdownu a emoji, dátumy slovami, opravená výslovnosť cudzích slov."""
+    text = _NOSPEAK.sub(" ", text)
+    for pat, rep in _SAY_AS:
+        text = pat.sub(rep, text)
+    return " ".join(say_dates(text).split())
 
 
 # ---------- pripomienky: model ich zadá značkou, server ich povie neskôr ----------
@@ -566,7 +636,8 @@ def detail_hint(question: str) -> str:
         how = ("Napíš celý recept: najprv suroviny s množstvami (pre 2–4 osoby), potom očíslované kroky aj s časmi "
                "a stavom (napr. cestoviny var v osolenej vode 10–12 minút al dente, sceď, premiešaj s lyžicou oleja "
                "alebo masla, aby sa nelepili), zvlášť príprava omáčky či prílohy. Na koniec ponúkni 2–3 varianty "
-               "alebo tipy. Drž sa tradičného receptu, nepridávaj nezvyčajné suroviny. Čakanie (napr. nechať cesto "
+               "alebo tipy. Drž sa tradičného receptu, nepridávaj nezvyčajné suroviny. Pri surovinách neuvádzaj značky, "
+               "odrody ani príklady výrobkov. Čakanie (napr. nechať cesto "
                "cez noc v chladničke, vychladnúť niekoľko hodín) napíš ako samostatný krok.")
     else:
         how = "Napíš celý postup po očíslovaných krokoch, s potrebnými vecami a dôležitými upozorneniami."

@@ -85,6 +85,9 @@ def to_commands(actions: list[dict[str, Any]], flip: dict[str, bool]) -> list[tu
                 nod, t_val = (100 if down else 0), 0                      # dole = obe nohy naplno (N 100)
             # jeden príkaz P = všetky osy naraz -> serva idú plynulo spolu; {L} = aktuálne viečka (doplní server)
             cmds.append((f"P {head('Y', side * yaw)} {nod} {t_val} {head('E', side * eye)} {{L}}", 1.0))
+        elif t == "oci":
+            side = {"vlavo": 1, "vpravo": -1}.get(a.get("smer"), 0)
+            cmds.append((f"E {head('E', side * (40 if a.get('miera') == 'trochu' else 85))}", 0.8))
         elif t == "zmurkni":
             oko = a.get("oko")
             if oko in ("lave", "prave"):
@@ -101,7 +104,7 @@ def to_commands(actions: list[dict[str, Any]], flip: dict[str, bool]) -> list[tu
             side = {"vlavo": 1, "vpravo": -1}.get(a.get("smer"), 0)
             cmds.append((f"T {head('T', side * 60)}", 1.0))
         elif t == "prikyvni":
-            cmds += [("N 35", 0.45), ("N 0", 0.45), ("N 35", 0.45), ("N 0", 0.3)]
+            cmds += [("N 70", 0.55), ("N 0", 0.55), ("N 70", 0.55), ("N 0", 0.4)]   # N 35 bolo málo výrazné
         elif t == "pokrut":
             cmds += [(f"Y {head('Y', 35)}", 0.45), (f"Y {head('Y', -35)}", 0.6), (f"Y {head('Y', 35)}", 0.6),
                      ("Y 0", 0.3)]
@@ -117,7 +120,7 @@ def to_commands(actions: list[dict[str, Any]], flip: dict[str, bool]) -> list[tu
 def describe(actions: list[dict[str, Any]]) -> str:
     """Krátky popis pre tooltip v chate."""
     names = {"pozri": "pozri", "zmurkni": "žmurk", "vieka": "viečka", "naklon": "náklon", "prikyvni": "prikývnutie",
-             "pokrut": "pokrútenie", "stred": "stred", "rozhliadni": "rozhliadnutie", "ukazka": "ukážka"}
+             "pokrut": "pokrútenie", "stred": "stred", "rozhliadni": "rozhliadnutie", "ukazka": "ukážka", "oci": "oči"}
     out = []
     for a in actions:
         extra = " ".join(str(a[k]) for k in ("vodorovne", "zvisle", "oko", "stav", "smer") if a.get(k) and a[k] != "stred")
@@ -167,6 +170,8 @@ def parse_simple(text: str) -> list[dict[str, Any]]:
             out.append({"typ": "rozhliadni"})
         elif re.search(r"ukazk", t):
             out.append({"typ": "ukazka"})
+        elif re.search(r"ocami|zrenic|zrenk|panenk", t):          # len oči, krk sa nehýbe
+            out.append({"typ": "oci", "smer": _side(t), "miera": "trochu" if "troch" in t else "normalne"})
         elif re.search(r"vycentr|\bstred|\brovno\b|zakladn", t):
             out.append({"typ": "stred"})
         elif re.search(r"pozri|otoc|pohlad|vlavo|vpravo|dolava|doprava|\bhore\b|\bdole\b", t):
