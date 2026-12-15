@@ -212,8 +212,62 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-Live.on("camera", m => { camState = m; renderCamInfo(); });
-Live.on("status", s => { if (s.camera) { camState = s.camera; renderCamInfo(); } });
+Live.on("camera", m => { camState = m; renderCamInfo(); renderFocus(); });
+Live.on("status", s => { if (s.camera) { camState = s.camera; renderCamInfo(); renderFocus(); } });
+
+// ---------- ostrenie kamery (LensPosition v dioptriach: 0 = nekonecno, 10 = 10 cm) ----------
+const focusRange = document.getElementById("cam-focus");
+const focusVal = document.getElementById("cam-focus-val");
+const focusAuto = document.getElementById("cam-focus-auto");
+let focusDragging = false, focusTimer = null, focusSent = 0;
+
+function focusLabel(d) {
+  if (d < 0) return "auto";
+  if (d < 0.05) return "∞";
+  const cm = 100 / d;
+  return cm >= 100 ? (cm / 100).toFixed(1).replace(".", ",") + " m" : Math.round(cm) + " cm";
+}
+
+function renderFocus() {
+  if (!focusRange) return;
+  const c = camState;
+  const none = c.running && c.focus_max == null;     // kamera bez ostrenia
+  focusRange.disabled = focusAuto.disabled = none;
+  if (none) { focusVal.textContent = "—"; return; }
+  if (c.focus_max) focusRange.max = c.focus_max;
+  if (focusDragging || c.focus == null) return;
+  if (c.focus >= 0) focusRange.value = c.focus;
+  focusVal.textContent = focusLabel(c.focus);
+  focusAuto.classList.toggle("on", c.focus < 0);
+}
+
+async function sendFocus(v) {
+  try { await api("PUT", "/api/settings", { camera_focus: v }); }
+  catch (e) { focusVal.textContent = "chyba"; console.warn("ostrenie:", e); }
+}
+
+if (focusRange) {
+  // pocas tahania posielaj najviac ~4× za sekundu, na konci vzdy presnu hodnotu
+  focusRange.addEventListener("input", () => {
+    focusDragging = true;
+    const v = +focusRange.value;
+    focusVal.textContent = focusLabel(v);
+    focusAuto.classList.remove("on");
+    clearTimeout(focusTimer);
+    const wait = Math.max(0, 250 - (Date.now() - focusSent));
+    focusTimer = setTimeout(() => { focusSent = Date.now(); sendFocus(+focusRange.value); }, wait);
+  });
+  focusRange.addEventListener("change", () => {
+    clearTimeout(focusTimer);
+    focusSent = Date.now();
+    sendFocus(+focusRange.value).finally(() => { focusDragging = false; });
+  });
+  focusAuto.addEventListener("click", () => {
+    focusVal.textContent = "auto";
+    focusAuto.classList.add("on");
+    sendFocus(-1);
+  });
+}
 Live.on("detections", renderDetections);
 
 // stream sa po výpadku spojenia znovu pripojí

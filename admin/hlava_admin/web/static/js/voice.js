@@ -75,11 +75,22 @@ const Voice = (() => {
     }, { capture: true });
   }
 
-  async function play(b64) {
+  // Vety sa dekódujú asynchrónne – kratšia by sa dekódovala skôr a predbehla dlhšiu predchádzajúcu.
+  // Preto idú cez jednu frontu v poradí, ako prišli; stop() zahodí aj tie, čo sa ešte dekódujú.
+  let chain = Promise.resolve(), gen = 0;
+  function play(b64) {
+    const g = gen;
+    const p = chain.then(() => g === gen ? playNow(b64, g) : undefined);
+    chain = p.catch(() => {});
+    return p;
+  }
+
+  async function playNow(b64, g) {
     const c = unlock();
     if (c.state !== "running") { blocked(); return; }
     const bytes = Uint8Array.from(atob(b64), ch => ch.charCodeAt(0));
     const buf = await c.decodeAudioData(bytes.buffer);
+    if (g !== gen) return;                     // medzitým Stop
     const src = c.createBufferSource();
     src.buffer = buf;
     src.connect(c.destination);
@@ -92,6 +103,7 @@ const Voice = (() => {
   }
 
   function stop() {
+    gen++;
     for (const it of items) { try { it.src.stop(); } catch { /* už skončil */ } }
     items = []; nextTime = 0;
     if (raf) cancelAnimationFrame(raf), raf = 0;

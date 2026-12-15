@@ -69,6 +69,9 @@ def validate(key: str, value: Any) -> Any:
         if v not in (0, 180):
             raise SettingError("povolené 0 alebo 180")
         return v
+    if key == "camera_focus":
+        v = round(float(_num(value, -1, 15)), 2)
+        return -1.0 if v < 0 else v       # zaporne = automaticke ostrenie
     if key == "scene_engine":
         if value not in ("auto", "basic", "llm", "vlm"):
             raise SettingError("povolené: auto, basic, llm, vlm")

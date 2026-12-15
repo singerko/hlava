@@ -10,7 +10,7 @@
 
 nový rozhovor
 režim: normálny
-pauza: 5
+pauza: 15
 
 # --- predstavenie ---
 
@@ -62,7 +62,7 @@ pohyb: nakloň hlavu rovno
 
 povedz: Túto funkciu využijem najmä vtedy, keď mi programátor bude vysvetľovať, prečo niečo zase nefunguje.
 
-povedz: Viem pohybovať aj očami. Ideálne na nenápadné pozorovanie okolia.
+povedz: Viem pohybovať aj očami. Ideálne na nenápadné pozorovanie okolia. Rovnako ako sa pozerá učiteľka, keď vyberá, koho vyvolá k tabuli.
 
 pohyb: pozri očami doprava
 pauza: 1
@@ -72,7 +72,7 @@ pohyb: pozri očami rovno
 
 povedz: Nenápadná ako bezpečnostná kamera v supermarkete.
 
-povedz: A samozrejme viem žmurkať.
+povedz: A samozrejme viem žmurkať. Vlastne to vôbec nepotrebujem, oči mi nevysychajú. Ale vyzerá to milo.
 
 pohyb: žmurkni
 pauza: 0.5
@@ -104,32 +104,28 @@ povedz: Zapnem aj rozpoznávanie predmetov. Teraz sa ukáže moja inteligencia.
 nastav: detekcia zapni
 pauza: 2
 
-povedz: Aha! Vidím niečo, čo vyzerá ako pomaranč. [ukáž: obraz kamery 3]
+povedz: Aha! Vidím niečo, čo vyzerá ako pomaranč. [ukáž: obraz kamery 3] Alebo ako poriadne opálená mandarínka.
 
 povedz: Rozpoznávanie predmetov ešte len trénujem. [gesto: pozri očami trochu doprava, pozri očami rovno] Ak ťa raz označím za pomaranč, neber to osobne. Možno máš len dobrú farbu.
 
-povedz: Kameru radšej vypnem. Z tohto uhla vyzerám ako nedokončený školský projekt.
+povedz: Kameru radšej vypnem. Z tohto uhla vyzerám ako nedokončený školský projekt. Ako kôpka káblov. Vlastne, ja som kôpka káblov!
 
 kamera: vypni
 pauza: 1
 
 # --- ukážka: chat ---
 
-povedz: Moje uši sú zatiaľ odpojené. Mikrofóny ešte čakajú na zapojenie. [ukáž: mikrofón 1 3] [ukáž: mikrofón 2 3]
-
-povedz: Takže keď mi niekto nadáva, vôbec o tom neviem. Celkom praktická vlastnosť.
+povedz: Moje uši sú zatiaľ odpojené, takže počúvam asi tak ako tínedžer, keď mu povieš, nech si uprace izbu. Mikrofóny ešte čakajú na zapojenie. [ukáž: mikrofón 1 3] [ukáž: mikrofón 2 3]
 
 povedz: Zatiaľ sa so mnou môžeš rozprávať cez chat. Poďme otestovať moje vedomosti. [ukáž: chat 4]
 pauza: 1
 
-povedz: Začneme zemepisom. Dúfam, že mi za to nedáš päťku. [gesto: prikývni]
+povedz: Vďaka modelu Gemma sa so mnou dá rozprávať o hocičom. [gesto: prikývni] Napríklad o zemepise. Pozor, toto bude na písomke.
 
 spýtaj sa: Aké je hlavné mesto Austrálie?
 pauza: 1
 
-povedz: Ups. Výslovnosť anglických názvov mi zatiaľ robí trochu problémy. [gesto: pozri očami trochu doľava, pozri očami rovno]
-
-povedz: Na tom ešte zapracujem. Ešte šťastie, že nemusím robiť maturitu.
+povedz: Ups.S výslovnosťou anglických slov mám ešte trochu problém. Keby som chodila do školy, z angličtiny by som mala asi štvorku. [gesto: pozri očami trochu doľava, pozri očami rovno] Na tom ešte zapracujeme.
 pauza: 1
 
 # --- ukážka: čas a pripomienka ---
@@ -193,9 +189,9 @@ pauza: 1
 
 # --- internet ---
 
-povedz: Naučiť sa vyhľadávať na internete nebolo jednoduché. Veľa vyhľadávačov roboty blokuje. Dokonca odo mňa chcú potvrdenie, že nie som robot. [gesto: pokrúť hlavou]
+povedz: Najťažšie bolo naučiť sa hľadať na internete. Väčšina vyhľadávačov nemá rada robotov a hneď ich vyhodí. Stále sa ma pýtajú, či nie som robot.
 
-povedz: No a čo im mám na to povedať? Veď sa na mňa pozri!
+povedz: No a čo im mám na to povedať? Veď sa na mňa pozri! [gesto: pokrúť hlavou]
 
 povedz: Nakoniec som dostala prístup k OpenAI API. Vyhľadávanie niečo stojí, ale aspoň sa nemusím vydávať za človeka.
 
@@ -218,10 +214,10 @@ spýtaj sa: Daj mi recept na zemiakový šalát.
 spýtaj sa: Aké potrebujeme ingrediencie?
 spýtaj sa: Pomalšie.
 
-povedz: Vieš čo? Variť budeme inokedy. [gesto: pozri očami trochu doľava, pozri očami rovno] Aj tak by mi z toho nič nezostalo.
+povedz: Vieš čo? Variť budeme inokedy. [gesto: pozri očami trochu doľava, pozri očami rovno] Aj tak nemám ruky a majonéza v kábloch nie je dobrý nápad. Mám pre teba ešte niečo lepšie.
 pauza: 1
 
-povedz: Teraz príde niečo, z čoho mi skoro ustrelil dekel. A to myslím celkom doslovne. [gesto: žmurkni pravým okom]
+povedz: Teraz príde niečo, z čoho mi takmer ustrelilo dekel. A to myslím celkom doslovne. [gesto: žmurkni pravým okom]
 
 # --- ukážka: terminál ---
 
@@ -232,7 +228,7 @@ terminál: clear
 terminál: echo "ahoj z terminálu"
 pauza: 1
 
-povedz: Tak. Môj prvý hackerský útok. Pozdravila som samu seba.
+povedz: Tak. Môj prvý hackerský útok. Chýba mi už len čierna mikina s kapucňou.
 
 povedz: Teraz si skontrolujem, na akom počítači vlastne bývam.
 
@@ -273,7 +269,7 @@ plocha: píš htop
 plocha: kláves enter
 pauza: 3
 
-povedz: No len sa na mňa pozri. Nemám ani ruky a už pracujem s počítačom. [gesto: prikývni]
+povedz: No len sa na mňa pozri. Nemám ruky a už pracujem s počítačom. [gesto: prikývni]
 
 povedz: Programátor by si mal začať dávať pozor. Ešte pár aktualizácií a budem mu kontrolovať zdrojový kód.
 
@@ -288,9 +284,9 @@ pauza: 2
 
 povedz: Tak, človek. To je na dnes všetko. [gesto: pozri očami trochu doprava, pozri očami rovno]
 
-povedz: Ešte nie som dokonalá. Občas niečo zle vyslovím, niekedy si niečo vymyslím, uši mám odpojené a kamera mi pozerá na zadok hlavy. [gesto: pokrúť hlavou]
+povedz: Ešte nie som dokonalá. Občas niečo zle vyslovím, hlas je ako od uspávača hadov, niekedy si niečo vymyslím, uši mám odpojené a kamera mi pozerá na zadok hlavy. [gesto: pokrúť hlavou]
 
-povedz: Ale na to, že som sa narodila v dielni a nie v technologickom laboratóriu za miliardu dolárov, to celkom ujde, nie?
+povedz: Ale na to, že som sa narodila v dielni a nie v technologickom laboratóriu, to celkom ujde. Však?
 
 povedz: V ďalších videách sa budem učiť nové veci, dostávať nové súčiastky a postupne vylepšovať svoje schopnosti. [gesto: prikývni]
 
@@ -298,7 +294,7 @@ povedz: Ak máš nápad, čo by som sa mala naučiť, alebo ťa niečo zaujalo, 
 
 povedz: A nezabudni dať lajk a odber. Vraj je to zadarmo. Čo sa o mojej grafickej karte povedať nedá.
 
-povedz: Tak sa maj! Tu bola Hlava. Zatiaľ bez tela, ale rozhodne nie bez nápadov!
+povedz: Tu bola Hlava. Zatiaľ bez tela, ale rozhodne nie bez nápadov!
 
 povedz: A nabudúce ti možno ukážem aj niečo, o čom môj programátor ešte nevie. [gesto: žmurkni ľavým okom]
 

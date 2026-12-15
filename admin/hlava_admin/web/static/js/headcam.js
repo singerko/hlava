@@ -44,7 +44,11 @@
   // Plynulý obraz má prednosť pred rozlíšením. Pri USB 2.0 dá nekomprimovaný YUYV len 5–10 fps, preto min. 24 fps
   // (prinúti MJPG). Strop 30 fps a 720p: pri 1080p60 Firefox cez PipeWire nestíhal dekódovať a obraz zamŕzal;
   // box je na obrazovke aj tak menší ako 720p.
+  // 720p60 → 720p50 → 30 fps (MiraBox dáva 60 aj 50 v MJPG): rýchle pohyby hlavy (žmurk) pri 30 fps občas
+  // vypadli. Kamera bez 60/50 fps (napr. C920) prejde na ďalší režim.
   const MODES = [
+    { width: { ideal: 1280, max: 1280 }, height: { ideal: 720, max: 720 }, frameRate: { min: 55, ideal: 60, max: 60 } },
+    { width: { ideal: 1280, max: 1280 }, height: { ideal: 720, max: 720 }, frameRate: { min: 45, ideal: 50, max: 50 } },
     { width: { ideal: 1280, max: 1280 }, height: { ideal: 720, max: 720 }, frameRate: { min: 24, ideal: 30, max: 30 } },
     { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { min: 24, ideal: 30, max: 30 } },
     { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },

@@ -529,7 +529,7 @@ async def api_test_tone(user: str = Depends(api_user)):
 
 
 # nastavenia, ktoré senses aplikuje za behu
-LIVE_KEYS = {"camera_rotation", "detection", "volume", "audio_source", "voice_output",
+LIVE_KEYS = {"camera_rotation", "detection", "camera_focus", "volume", "audio_source", "voice_output",
              "scene_enabled", "scene_engine", "scene_interval_s",
              "recognition", "face_match", "object_match", "llm_source", "llm_sources"}
 
@@ -1237,7 +1237,7 @@ async def _answer(ws: WebSocket, question: str, speak: bool = False, voice_outpu
         speak = False                     # reproduktor vypnutý = hlava ticho nehovorí (ani cez prehliadač)
         await ws.send_json({"t": "speech_done"})   # bez hlášky, len nech prehliadač nečaká na reč
     speaker = _Speaker(ws, voice_output or st["voice_output"]) if speak else None
-    await senses.scene_pause(180)
+    await senses.scene_pause(max(180, 300 * _SCENE_HOLD))
     try:
         async for tok in llm.stream_chat(url, model, msgs, key=key, max_tokens=1500 if detailed else 400,
                                          temperature=0.3 if detailed else 0.6):   # recept: menej vymýšľania
@@ -1302,7 +1302,7 @@ async def _answer(ws: WebSocket, question: str, speak: bool = False, voice_outpu
         with contextlib.suppress(Exception):
             await ws.send_json({"t": "error", "msg": f"Chyba: {type(e).__name__}"})
     finally:
-        await senses.scene_pause(0)
+        await senses.scene_pause(300 if _SCENE_HOLD else 0)    # počas scenára ostáva popis scény vypnutý
     raw = "".join(parts).strip()
     raw = chatmod.drop_intro(raw, st["head_name"], question) or raw
     looped = chatmod.collapse_repeats(raw) != raw
@@ -1523,8 +1523,32 @@ async def _scenario_desk(ws: Any, arg: str) -> str:
     return ""
 
 
+_SCENE_HOLD = 0      # beží scenár: popis scény (VLM) stojí – jeho načítanie (~30 s) zamrazí senses aj reč
+
+
+async def _hold_scene() -> None:
+    while True:
+        await senses.scene_pause(300)
+        await asyncio.sleep(120)
+
+
 async def _run_scenario(ws: Any, steps: list[scenariomod.Step], next_evt: asyncio.Event,
                         voice: str | None = None) -> None:
+    global _SCENE_HOLD
+    _SCENE_HOLD += 1
+    holder = asyncio.create_task(_hold_scene())
+    try:
+        await _run_scenario_steps(ws, steps, next_evt, voice)
+    finally:
+        holder.cancel()
+        _SCENE_HOLD -= 1
+        if not _SCENE_HOLD:
+            with contextlib.suppress(Exception):
+                await senses.scene_pause(0)
+
+
+async def _run_scenario_steps(ws: Any, steps: list[scenariomod.Step], next_evt: asyncio.Event,
+                              voice: str | None = None) -> None:
     st = db.get_settings()
     if voice:
         st = {**st, "voice_output": voice}

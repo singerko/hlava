@@ -98,6 +98,8 @@ class Camera:
         self.viewers = 0
         self.rotation = 180
         self.detection = False
+        self.focus = -1.0                   # -1 = auto (AfMode Continuous), inak LensPosition v dioptriach
+        self.focus_max: float | None = None   # None = kamera nema ostrenie
         self.running = False
         self.error: str | None = None
         self.fps = 0.0
@@ -127,6 +129,8 @@ class Camera:
         self._stop.clear()
         if not config.SIMULATE:
             self._open_camera()
+        else:
+            self.focus_max = 10.0           # simulacia: posuvnik nech sa da skusit
         self.running = True
         self.error = None
         self._threads = [threading.Thread(target=self._capture_loop, name="camera", daemon=True)]
@@ -168,16 +172,37 @@ class Camera:
             if self.running:
                 self._apply_detection()
 
-    def configure(self, rotation: int, detection: bool) -> None:
+    def configure(self, rotation: int, detection: bool, focus: float | None = None) -> None:
         """Zmena nastavení za behu (rotácia vyžaduje reštart kamery)."""
         rot_changed = rotation != self.rotation
         self.rotation = rotation
         self.detection = detection          # detection = kresliť rámčeky a ukazovať zoznam
+        if focus is not None and focus != self.focus:
+            self.focus = focus
+            self._apply_focus()
         if self.running and rot_changed:
             self.stop()
             self.start()
         elif self.running:
             self._apply_detection()
+
+    def _apply_focus(self) -> None:
+        """Ostrenie objektivu (Camera Module 3 / imx708): auto alebo rucne LensPosition."""
+        cam = self._cam
+        if cam is None:
+            return
+        try:
+            lens = cam.camera_controls.get("LensPosition")
+            if not lens:
+                self.focus_max = None
+                return              # kamera bez motorceku ostrenia
+            self.focus_max = float(lens[1])
+            if self.focus < 0:
+                cam.set_controls({"AfMode": 2})          # 2 = Continuous
+            else:
+                cam.set_controls({"AfMode": 0, "LensPosition": min(self.focus, self.focus_max)})
+        except Exception:  # noqa: BLE001
+            log.exception("chyba pri nastaveni ostrenia")
 
     # ---------- kamera ----------
     def _open_camera(self) -> None:
@@ -197,6 +222,7 @@ class Camera:
         cam.configure(cfg)
         cam.start()
         self._cam = cam
+        self._apply_focus()
 
     def _grab(self) -> tuple[np.ndarray, np.ndarray | None]:
         if config.SIMULATE:

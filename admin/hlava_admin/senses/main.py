@@ -178,6 +178,7 @@ class Senses:
         s = self.db.get_settings()
         self.camera.rotation = s["camera_rotation"]
         self.camera.detection = s["detection"]
+        self.camera.focus = s["camera_focus"]
 
     async def _camera_activator(self, name: str, enabled: bool) -> None:
         if enabled:
@@ -194,7 +195,8 @@ class Senses:
         spk = self._pi_output(self.db.get_devices()["speaker"]["enabled"])
         if spk != self.audio.speaker_enabled:
             await asyncio.to_thread(self.audio.set_speaker, spk)
-        await asyncio.to_thread(self.camera.configure, s["camera_rotation"], s["detection"])
+        await asyncio.to_thread(self.camera.configure, s["camera_rotation"], s["detection"],
+                                s["camera_focus"])
         self.apply_scene_settings()
         self.apply_recognition_settings()
         await asyncio.to_thread(self.update_scene)
@@ -204,7 +206,8 @@ class Senses:
         c = self.camera
         return {"running": c.running, "fps": c.fps, "detection": c.detection,
                 "infer_ms": c.infer_ms, "error": c.error, "detection_error": c.detection_error,
-                "rotation": c.rotation, "viewers": c.viewers}
+                "rotation": c.rotation, "viewers": c.viewers,
+                "focus": c.focus, "focus_max": c.focus_max}
 
     async def push_devices(self) -> None:
         await self.hub.broadcast({"t": "devices", "devices": self.devices.snapshot()})

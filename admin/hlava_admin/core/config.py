@@ -79,6 +79,7 @@ DEFAULT_SETTINGS = {
     "speech_rate": 1.0,
     "camera_rotation": 180,     # 0 alebo 180
     "detection": False,
+    "camera_focus": -1.0,       # ostrenie kamery: -1 = auto, inak dioptrie (0 = nekonecno, 10 = 10 cm)
     "scene_enabled": True,      # box „Čo kamera vidí“
     "scene_engine": "auto",     # auto | basic | llm | vlm
     "scene_interval_s": 10,

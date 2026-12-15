@@ -380,3 +380,8 @@ html.influencer .chat-input button { padding: 6px 10px; font-size: 12.5px; }
   font-weight: 600; cursor: pointer; }
 .tabs .tab.on { background: var(--panel-2); color: var(--text); border-color: var(--accent); }
 .desk-dot { width: 56px; height: 56px; border-radius: 50%; position: fixed; pointer-events: none; z-index: 60; }
+/* ostrenie kamery v oku */
+.focus-ctl input[type=range] { width: 110px; margin: 0; }
+.focus-ctl #cam-focus-val { min-width: 3.6em; font-variant-numeric: tabular-nums; }
+#cam-focus-auto { margin-left: 0; }
+#cam-focus-auto.on { border-color: var(--accent); color: var(--accent); }

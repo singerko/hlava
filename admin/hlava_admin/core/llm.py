@@ -6,10 +6,14 @@ Zdroje (Pi / notebook / GPU) sú v nastaveniach (llm_sources, llm_source), kľú
 """
 from __future__ import annotations
 
+import asyncio
+import logging
 import time
 from typing import Any
 
 import httpx
+
+log = logging.getLogger("hlava.llm")
 
 class LLMError(RuntimeError):
     pass
@@ -83,32 +87,45 @@ async def stream_chat(base: str, model: str, messages: list[dict[str, Any]], max
                             "temperature": temperature, "stream": True}
     if model:
         body["model"] = model
-    t = httpx.Timeout(timeout, connect=5)
+    t = httpx.Timeout(timeout, connect=10)
     got = ""
-    try:
-        async with httpx.AsyncClient(timeout=t) as client:
-            async with client.stream("POST", f"{base}/chat/completions", json=body,
-                                     headers=_headers(key)) as r:
-                if r.status_code >= 400:
-                    txt = (await r.aread()).decode(errors="replace")
-                    raise LLMError(f"HTTP {r.status_code}: {txt[:150]}")
-                async for line in r.aiter_lines():
-                    if not line.startswith("data:"):
-                        continue
-                    data = line[5:].strip()
-                    if data == "[DONE]":
-                        break
-                    try:
-                        j = json.loads(data)
-                        delta = j["choices"][0].get("delta") or {}
-                    except (ValueError, KeyError, IndexError):
-                        continue
-                    if delta.get("content"):
-                        yield delta["content"]
-                        got = (got + delta["content"])[-400:]
-                        if looping(got):          # zacyklený model – ďalej by len míňal tokeny
+    sent = False                      # už odišiel aspoň kúsok textu – potom sa neopakuje (zdvojil by sa)
+    for attempt in (1, 2):
+        try:
+            async with httpx.AsyncClient(timeout=t) as client:
+                async with client.stream("POST", f"{base}/chat/completions", json=body,
+                                         headers=_headers(key)) as r:
+                    if r.status_code >= 400:
+                        txt = (await r.aread()).decode(errors="replace")
+                        raise LLMError(f"HTTP {r.status_code}: {txt[:150]}")
+                    async for line in r.aiter_lines():
+                        if not line.startswith("data:"):
+                            continue
+                        data = line[5:].strip()
+                        if data == "[DONE]":
                             break
-    except httpx.TimeoutException:
-        raise LLMError("model neodpovedá (časový limit)") from None
-    except (httpx.HTTPError, OSError) as e:
-        raise LLMError(f"nedostupný ({type(e).__name__})") from None
+                        try:
+                            j = json.loads(data)
+                            delta = j["choices"][0].get("delta") or {}
+                        except (ValueError, KeyError, IndexError):
+                            continue
+                        if delta.get("content"):
+                            sent = True
+                            yield delta["content"]
+                            got = (got + delta["content"])[-400:]
+                            if looping(got):          # zacyklený model – ďalej by len míňal tokeny
+                                break
+            return
+        except (httpx.ConnectTimeout, httpx.ConnectError, httpx.RemoteProtocolError) as e:
+            # výpadok spojenia (Wi-Fi, server práve prijíma inú požiadavku…) – raz skús znova
+            log.warning("model %s: %s (pokus %d)", base, type(e).__name__, attempt)
+            if sent or attempt == 2:
+                raise LLMError("nedá sa spojiť s modelom" if not sent else
+                               f"spojenie sa prerušilo ({type(e).__name__})") from None
+            await asyncio.sleep(1.0)
+        except httpx.TimeoutException as e:
+            log.warning("model %s: %s", base, type(e).__name__)
+            raise LLMError("model neodpovedá (časový limit)") from None
+        except (httpx.HTTPError, OSError) as e:
+            log.warning("model %s: %s", base, type(e).__name__)
+            raise LLMError(f"nedostupný ({type(e).__name__})") from None

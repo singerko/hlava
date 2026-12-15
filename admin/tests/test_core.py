@@ -81,6 +81,11 @@ def test_validate():
     with pytest.raises(SettingError):
         validate("detection", "áno")
     assert validate("thresholds", {"load_warn": 3}) == {"load_warn": 3.0}
+    assert validate("camera_focus", -1) == -1.0          # auto
+    assert validate("camera_focus", -0.3) == -1.0
+    assert validate("camera_focus", 2.345) == 2.35
+    with pytest.raises(SettingError):
+        validate("camera_focus", 20)
     with pytest.raises(SettingError):
         validate("thresholds", {"zly": 1})
 
@@ -1278,3 +1283,24 @@ def test_model_loop_detected_and_collapsed():
     assert not looping("Áno, áno, áno, presne tak.")
     assert collapse_repeats("- mletý čierny čierny čierny čierny čierny\n- soľ") == "- mletý čierny\n- soľ"
     assert collapse_repeats("veľmi veľmi dobré") == "veľmi veľmi dobré"
+
+
+def test_stream_chat_retries_connect_once(monkeypatch):
+    import asyncio
+    import httpx
+    from hlava_admin.core import llm
+    calls = {"n": 0}
+
+    def handler(request):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise httpx.ConnectTimeout("x")
+        return httpx.Response(200, text='data: {"choices":[{"delta":{"content":"Canberra."}}]}\n\ndata: [DONE]\n\n')
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(llm.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
+
+    async def run():
+        return "".join([t async for t in llm.stream_chat("http://x/v1", "m", [])])
+    assert asyncio.run(run()) == "Canberra."
+    assert calls["n"] == 2
